@@ -5,7 +5,6 @@ on:
     - cron: "0 13 * * 0"   # Minggu 20:00 WIB - Pengajian Senenan
     - cron: "0 9 * * 1"    # Senin 16:00 WIB - Pengajian Salasaan
     - cron: "0 9 * * 2"    # Selasa 16:00 WIB - Pengajian Malam Rebo
-    - cron: "0 9 * * 4"    # Kamis 16:00 WIB - Syahriahan
 
   workflow_dispatch:
 
@@ -43,6 +42,4 @@ jobs:
           elif [ "$DAY" = "2" ]; then
             REMINDER_MODE=pengajian_laki python reminder_wa.py
 
-          elif [ "$DAY" = "4" ]; then
-            REMINDER_MODE=syahriahan python reminder_wa.py
           fi
