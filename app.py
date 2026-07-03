@@ -94,20 +94,27 @@ def init_kas():
         pd.DataFrame(DATA_KAS_AWAL, columns=KOLOM_KAS).to_csv(KAS_FILE, index=False)
 
 def load_kas():
-    """Membaca Kas Masjid langsung dari Google Sheet"""
-    df = load_sheet_csv("Kas Masjid")
-    if df.empty:
-        return pd.DataFrame(columns=KOLOM_KAS)
+    init_kas()
+    try:
+        df = pd.read_csv(KAS_FILE)
+        # dukung file lama yang pakai huruf kecil dari V12
+        rename_map = {
+            "tanggal": "Tanggal",
+            "jenis": "Jenis",
+            "kategori": "Kategori",
+            "keterangan": "Keterangan",
+            "jumlah": "Jumlah",
+            "petugas": "Petugas",
+        }
+        df = df.rename(columns=rename_map)
+        for k in KOLOM_KAS:
+            if k not in df.columns:
+                df[k] = 0 if k == "Jumlah" else ""
+        df["Jumlah"] = pd.to_numeric(df["Jumlah"], errors="coerce").fillna(0)
+        return df[KOLOM_KAS]
+    except Exception:
+        return pd.DataFrame(DATA_KAS_AWAL, columns=KOLOM_KAS)
 
-    # Konversi data ke format yang benar
-    df["Jumlah"] = pd.to_numeric(df["Jumlah"], errors="coerce").fillna(0)
-    
-    # Memastikan kolom sesuai dengan KOLOM_KAS
-    for k in KOLOM_KAS:
-        if k not in df.columns:
-            df[k] = 0 if k == "Jumlah" else ""
-            
-    return df[KOLOM_KAS]
 def save_kas(df):
     df.to_csv(KAS_FILE, index=False)
 
@@ -280,18 +287,7 @@ def load_sheet_csv(sheet_name):
         return pd.read_csv(url, dtype=str).fillna("")
     except Exception:
         return pd.DataFrame()
-def get_daftar_ustadz_dari_sheet():
-    df = load_sheet_csv("Jadwal Pengajian")
-    if df.empty:
-        return ["Ustadz Ihin", "Ustadz Nanang", "Ustadz Jujun", "Aang Deden"]
-    
-    kolom_pengisi = ["Pengisi_1", "Pengisi_2", "Pengisi_3", "Pengisi_4"]
-    daftar_nama = []
-    for kol in kolom_pengisi:
-        if kol in df.columns:
-            daftar_nama.extend(df[kol].unique())
-    
-    return sorted([n for n in set(daftar_nama) if str(n).strip()])
+
 def rapikan_jamaah_df(df):
     for k in KOLOM_JAMAAH:
         if k not in df.columns:
@@ -944,29 +940,7 @@ hijriah_text = kalender_hijriah_online(tanggal_wib)
 sholat = jadwal_sholat_cianjur()
 
 st.sidebar.title("🕌 APP AL-FALAH V20")
-# Tambahkan fitur ganti ustadz darurat di Sidebar
-if "ustadz_pengganti" not in st.session_state:
-    st.session_state.ustadz_pengganti = ""
 
-# Tambahkan fitur ganti ustadz darurat di Sidebar
-if "ustadz_pengganti" not in st.session_state:
-    st.session_state.ustadz_pengganti = ""
-if "kegiatan_pengganti" not in st.session_state:
-    st.session_state.kegiatan_pengganti = "Pengajian Malam Rebo"
-
-with st.sidebar.expander("🛠️ Pengganti Ustadz Darurat"):
-    st.session_state.kegiatan_pengganti = st.selectbox(
-        "Pilih Kegiatan yang Diganti",
-        ["Pengajian Malam Rebo", "Pengajian Senenan Ibu-Ibu"]
-    )
-    
-    daftar_ustadz = get_daftar_ustadz_dari_sheet()
-    st.session_state.ustadz_pengganti = st.selectbox(
-        "Pilih Ustadz Pengganti", 
-        [""] + daftar_ustadz, 
-        format_func=lambda x: "Batal / Hapus Pengganti" if x == "" else x
-    )
-    st.caption("Pilih nama dari daftar untuk menggantikan jadwal otomatis.")
 mode = st.sidebar.radio("Mode Aplikasi", ["👥 Jamaah", "🔐 Admin"])
 
 if mode == "🔐 Admin":
@@ -985,8 +959,141 @@ if menu == "🏠 Dashboard":
     st.markdown("""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800;900&display=swap');
-    html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
-    h1, h2, h3 { font-family: 'Poppins', sans-serif !important; font-weight: 900 !important; }
+
+html, body, [class*="css"] {
+    font-family: 'Poppins', sans-serif !important;
+}
+
+h1, h2, h3 {
+    font-family: 'Poppins', sans-serif !important;
+    font-weight: 900 !important;
+    letter-spacing: .3px;
+}
+
+[data-testid="stMetricValue"] {
+    font-family: 'Poppins', sans-serif !important;
+    font-weight: 900 !important;
+    color: #064e3b !important;
+    text-shadow: 0 0 8px rgba(255,215,0,.35);
+}
+
+[data-testid="stMetricLabel"] {
+    font-family: 'Poppins', sans-serif !important;
+    font-weight: 800 !important;
+    color: #3b3b3b !important;
+}
+
+.led-text {
+    font-family: 'Poppins', sans-serif !important;
+}
+    @keyframes glowPulse {
+        0% { text-shadow:0 0 6px #FFD700,0 0 12px #FFD700; }
+        50% { text-shadow:0 0 15px #FFD700,0 0 35px #FFD700,0 0 65px #00ff99; }
+        100% { text-shadow:0 0 6px #FFD700,0 0 12px #FFD700; }
+    }
+
+    @keyframes lampBlink {
+        0%,100% { opacity:1; box-shadow:0 0 20px #FFD700; }
+        50% { opacity:.35; box-shadow:0 0 4px #FFD700; }
+    }
+
+    @keyframes borderGlow {
+        0% { box-shadow:0 0 18px rgba(255,215,0,.45); }
+        50% { box-shadow:0 0 40px rgba(255,215,0,.95), 0 0 70px rgba(0,255,120,.25); }
+        100% { box-shadow:0 0 18px rgba(255,215,0,.45); }
+    }
+
+    .premium-hero {
+        background:
+        radial-gradient(circle at top left, rgba(255,215,0,.22), transparent 30%),
+        radial-gradient(circle at top right, rgba(0,255,120,.18), transparent 35%),
+        linear-gradient(135deg,#011c16,#064e3b,#022c22);
+        padding:38px;
+        border-radius:30px;
+        text-align:center;
+        border:2px solid #FFD700;
+        margin-bottom:24px;
+        animation:borderGlow 3s infinite;
+    }
+
+    .premium-title {
+        color:#FFD700;
+        font-size:56px;
+        font-weight:950;
+        animation:glowPulse 2.4s infinite;
+        margin-bottom:8px;
+    }
+
+    .premium-subtitle {
+        color:#fef9c3;
+        font-size:24px;
+        font-weight:800;
+    }
+
+    .premium-address {
+        color:#ecfdf5;
+        font-size:17px;
+        margin-top:10px;
+    }
+
+    .lamp {
+        display:inline-block;
+        width:14px;
+        height:14px;
+        margin:0 7px;
+        border-radius:50%;
+        background:#FFD700;
+        animation:lampBlink 1.3s infinite;
+    }
+
+    .premium-chip {
+        background:#020617;
+        color:#00ff66;
+        display:inline-block;
+        padding:13px 20px;
+        border-radius:16px;
+        border:2px solid #FFD700;
+        margin-top:18px;
+        font-size:19px;
+        font-weight:900;
+        box-shadow:0 0 18px rgba(255,215,0,.7);
+    }
+
+    .led-box {
+        background:#020617;
+        border:3px solid #FFD700;
+        border-radius:18px;
+        padding:13px;
+        margin-bottom:22px;
+        box-shadow:0 0 22px rgba(255,215,0,.75), inset 0 0 20px rgba(0,255,102,.18);
+    }
+
+    .led-text {
+        color:#00ff66;
+        font-size:23px;
+        font-weight:950;
+        letter-spacing:1px;
+        text-shadow:0 0 6px #00ff66,0 0 14px #00ff66,0 0 28px #00ff66;
+    }
+
+    .prayer-card {
+        background:linear-gradient(135deg,#022c22,#064e3b);
+        color:white;
+        border:2px solid #FFD700;
+        border-radius:18px;
+        padding:18px;
+        text-align:center;
+        box-shadow:0 0 18px rgba(255,215,0,.35);
+        margin-bottom:12px;
+    }
+
+    .prayer-time {
+        color:#00ff66;
+        font-size:28px;
+        font-weight:950;
+        text-shadow:0 0 10px #00ff66;
+    }
+
     .wa-button {
         display:block;
         background:linear-gradient(135deg,#16a34a,#22c55e);
@@ -1000,119 +1107,343 @@ if menu == "🏠 Dashboard":
         box-shadow:0 0 18px rgba(34,197,94,.45);
         margin-top:10px;
     }
-    .prayer-card {
-        background:linear-gradient(135deg,#022c22,#064e3b);
-        color:white;
-        border:2px solid #FFD700;
-        border-radius:18px;
-        padding:18px;
-        text-align:center;
-        margin-bottom:12px;
-    }
-    .prayer-time { color:#00ff66; font-size:28px; font-weight:950; }
     </style>
     """, unsafe_allow_html=True)
 
     tampilkan_banner_premium(tanggal_wib, hijriah_text)
-    
-    # --- Bagian Jadwal & Ringkasan ---
-    st.markdown("## 📌 Jadwal Kegiatan Rutin Pekanan")
-    
-    # Definisi variabel tanggal
+
+    components.html("""
+    <div style="
+        background:#020617;
+        border:3px solid #FFD700;
+        color:#00ff66;
+        padding:14px;
+        border-radius:18px;
+        text-align:center;
+        font-size:34px;
+        font-weight:950;
+        box-shadow:0 0 25px rgba(255,215,0,.8), inset 0 0 22px rgba(0,255,102,.18);
+        margin-bottom:18px;
+        font-family:Arial;
+    ">
+        🕒 <span id="jam"></span> WIB
+    </div>
+
+    <script>
+    function updateClock(){
+        const now = new Date();
+        const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+        const wib = new Date(utc + (7 * 60 * 60 * 1000));
+        let h = String(wib.getHours()).padStart(2,'0');
+        let m = String(wib.getMinutes()).padStart(2,'0');
+        let s = String(wib.getSeconds()).padStart(2,'0');
+        document.getElementById("jam").innerHTML = h + ":" + m + ":" + s;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+    </script>
+    """, height=95)
+
+    running_text = "📢 Selamat datang di APP MASJID JAMI AL-FALAH\nJadwal pengajian, kas masjid, pengurus, dan pengumuman dapat dilihat langsung di dashboard ini."
+    if not pengumuman_aktif_df.empty:
+        terakhir = pengumuman_aktif_df.tail(1).iloc[0]
+        running_text = f"📢 PENGUMUMAN TERBARU\n\n{terakhir['Judul']}\n\n{terakhir['Isi']}"
+
+    running_html = bersihkan_html(running_text)
+    components.html(f"""
+    <div style="
+        height:190px;
+        background:#020617;
+        border:3px solid #FFD700;
+        border-radius:18px;
+        padding:0 18px;
+        margin-bottom:22px;
+        overflow:hidden;
+        box-shadow:0 0 22px rgba(255,215,0,.75), inset 0 0 20px rgba(0,255,102,.18);
+        position:relative;
+        font-family:Arial, sans-serif;
+    ">
+        <div style="
+            position:absolute;
+            left:0;
+            right:0;
+            top:0;
+            padding:10px 16px;
+            text-align:center;
+            color:#FFD700;
+            font-size:20px;
+            font-weight:900;
+            background:linear-gradient(180deg,#020617 60%,rgba(2,6,23,.75));
+            z-index:2;
+            text-shadow:0 0 10px #FFD700;
+        ">📢 INFO MASJID AL-FALAH</div>
+
+        <div class="vertical-text">
+            {running_html}
+        </div>
+    </div>
+
+    <style>
+    .vertical-text {{
+        position:absolute;
+        width:100%;
+        left:0;
+        padding:0 22px;
+        box-sizing:border-box;
+        color:#00ff66;
+        font-size:24px;
+        font-weight:900;
+        line-height:1.55;
+        text-align:center;
+        text-shadow:0 0 6px #00ff66,0 0 16px #00ff66;
+        animation: naikPelan 18s linear infinite;
+        white-space:normal;
+    }}
+    @keyframes naikPelan {{
+        0% {{ transform: translateY(175px); }}
+        100% {{ transform: translateY(-115%); }}
+    }}
+    </style>
+    """, height=215)
+
+    agenda_status, status_pengajian = status_pengajian_terdekat()
+    target_js = agenda_status["target"].strftime("%Y-%m-%dT%H:%M:%S")
+
+    if status_pengajian == "berjalan":
+        judul_countdown = "🟢 Pengajian Sedang Berjalan"
+        teks_target = "Berakhir dalam:"
+        waktu_tampil = agenda_status["selesai"]
+    else:
+        judul_countdown = "⏳ Pengajian Terdekat"
+        teks_target = "Dimulai dalam:"
+        waktu_tampil = agenda_status["mulai"]
+
+    st.markdown("## ⏳ Status Pengajian Terdekat")
+    components.html(f"""
+    <div style="
+        background:linear-gradient(135deg,#020617,#064e3b);
+        border:3px solid #FFD700;
+        border-radius:20px;
+        padding:22px;
+        text-align:center;
+        color:white;
+        box-shadow:0 0 22px rgba(255,215,0,.65);
+        font-family:Arial;
+    ">
+        <div style="font-size:24px;font-weight:bold;color:#FFD700;">{judul_countdown}</div>
+        <div style="font-size:23px;font-weight:bold;color:#00ff66;margin-top:8px;">{agenda_status['nama']}</div>
+        <div style="font-size:18px;margin-top:6px;">{format_tanggal(waktu_tampil.date())} - {waktu_tampil.strftime('%H:%M')} WIB</div>
+        <div style="font-size:16px;margin-top:5px;">👳 Pengisi: {agenda_status['pengisi']}</div>
+        <div style="font-size:18px;margin-top:12px;color:#fef3c7;">{teks_target}</div>
+        <div id="countdown" style="font-size:36px;font-weight:900;color:#00ff66;margin-top:6px;text-shadow:0 0 12px #00ff66;"></div>
+    </div>
+    <script>
+    const target = new Date("{target_js}+07:00").getTime();
+    function updateCountdown(){{
+        const now = new Date().getTime();
+        let diff = target - now;
+        if(diff < 0){{
+            location.reload();
+            return;
+        }}
+        const days = Math.floor(diff / (1000*60*60*24));
+        const hours = Math.floor((diff % (1000*60*60*24)) / (1000*60*60));
+        const minutes = Math.floor((diff % (1000*60*60)) / (1000*60));
+        const seconds = Math.floor((diff % (1000*60)) / 1000);
+        document.getElementById("countdown").innerHTML =
+            days + " Hari  " + hours + " Jam  " + minutes + " Menit  " + seconds + " Detik";
+    }}
+    setInterval(updateCountdown, 1000);
+    updateCountdown();
+    </script>
+    """, height=300)
+
+    st.divider()
+
+    pemasukan = kas_df[kas_df["Jenis"] == "Pemasukan"]["Jumlah"].sum()
+    pengeluaran = kas_df[kas_df["Jenis"] == "Pengeluaran"]["Jumlah"].sum()
+    saldo = pemasukan - pengeluaran
+    total_kotak_amal = kas_df[kas_df["Kategori"] == "Kotak Amal"]["Jumlah"].sum()
+    jumlah_buka_kotak = len(kas_df[kas_df["Kategori"] == "Kotak Amal"])
+
+    masuk_madrasah, keluar_madrasah, saldo_madrasah = hitung_kas_terpisah(kas_madrasah_df)
+    masuk_rajaban, keluar_rajaban, saldo_rajaban = hitung_kas_terpisah(kas_rajaban_df)
+
+    st.markdown("## 📊 Ringkasan Laporan")
+    st.caption("Saldo akhir tampil ringkas. Klik laporan lengkap di bawah kartu untuk membuka rincian.")
+
+    st.markdown("""
+    <style>
+    .finance-card-premium {
+        min-height: 215px;
+        border-radius: 26px;
+        padding: 24px;
+        color: white;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 18px 45px rgba(2, 6, 23, .22);
+        border: 1px solid rgba(255,255,255,.34);
+        margin-bottom: 12px;
+    }
+    .finance-card-premium::before {
+        content: "";
+        position: absolute;
+        width: 180px;
+        height: 180px;
+        right: -60px;
+        top: -60px;
+        background: rgba(255,255,255,.16);
+        border-radius: 50%;
+    }
+    .finance-card-title {
+        font-size: 20px;
+        font-weight: 950;
+        letter-spacing: .3px;
+        position: relative;
+        z-index: 2;
+    }
+    .finance-card-label {
+        margin-top: 18px;
+        font-size: 13px;
+        font-weight: 800;
+        opacity: .88;
+        position: relative;
+        z-index: 2;
+    }
+    .finance-card-value {
+        margin-top: 4px;
+        font-size: 34px;
+        line-height: 1.1;
+        font-weight: 950;
+        text-shadow: 0 4px 18px rgba(0,0,0,.35);
+        position: relative;
+        z-index: 2;
+    }
+    .finance-card-premium:hover {
+        transform: translateY(-3px);
+        transition: all .25s ease;
+        box-shadow: 0 22px 55px rgba(2, 6, 23, .30);
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+    def kartu_laporan_premium(judul, saldo_akhir, warna1, warna2, ikon):
+        st.markdown(f"""
+        <div class="finance-card-premium" style="background:linear-gradient(135deg,{warna1},{warna2});">
+            <div class="finance-card-title">{ikon} {judul}</div>
+            <div class="finance-card-label">Saldo akhir saat ini</div>
+            <div class="finance-card-value">{rupiah(saldo_akhir)}</div>
+            <div style="margin-top:22px;font-size:13px;font-weight:850;opacity:.88;position:relative;z-index:2;">Klik tombol laporan lengkap di bawah kartu.</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    k1, k2, k3 = st.columns(3)
+    with k1:
+        kartu_laporan_premium("Laporan Kas Masjid", saldo, "#052e16", "#16a34a", "💰")
+        with st.expander("📋 Klik Laporan Lengkap →", expanded=False):
+            st.metric("Saldo Kas Masjid", rupiah(saldo))
+            st.metric("Total Pemasukan", rupiah(pemasukan))
+            st.metric("Total Pengeluaran", rupiah(pengeluaran))
+            tampil = kas_df.tail(20).copy()
+            if not tampil.empty:
+                tampil["Jumlah"] = tampil["Jumlah"].apply(rupiah)
+                st.dataframe(tampil, use_container_width=True)
+            else:
+                st.info("Belum ada data kas masjid.")
+
+    with k2:
+        kartu_laporan_premium("Laporan Kas Madrasah", saldo_madrasah, "#1e1b4b", "#06b6d4", "🏫")
+        with st.expander("📋 Klik Laporan Lengkap →", expanded=False):
+            st.metric("Saldo Kas Madrasah", rupiah(saldo_madrasah))
+            st.metric("Total Pemasukan Madrasah", rupiah(masuk_madrasah))
+            st.metric("Total Pengeluaran Madrasah", rupiah(keluar_madrasah))
+            if not kas_madrasah_df.empty:
+                khusus_tampil = kas_madrasah_df.tail(20).copy()
+                khusus_tampil["Masuk"] = khusus_tampil["Masuk"].apply(rupiah)
+                khusus_tampil["Keluar"] = khusus_tampil["Keluar"].apply(rupiah)
+                st.dataframe(khusus_tampil, use_container_width=True)
+            else:
+                st.info("Belum ada data kas madrasah.")
+
+    with k3:
+        kartu_laporan_premium("Laporan Iuran Rajaban", saldo_rajaban, "#7c2d12", "#f97316", "🎉")
+        with st.expander("📋 Klik Laporan Lengkap →", expanded=False):
+            st.metric("Saldo Dana Rajaban", rupiah(saldo_rajaban))
+            st.metric("Total Iuran Masuk", rupiah(masuk_rajaban))
+            st.metric("Total Pengeluaran", rupiah(keluar_rajaban))
+            if not kas_rajaban_df.empty:
+                rajaban_tampil = kas_rajaban_df.tail(20).copy()
+                rajaban_tampil["Masuk"] = rajaban_tampil["Masuk"].apply(rupiah)
+                rajaban_tampil["Keluar"] = rajaban_tampil["Keluar"].apply(rupiah)
+                st.dataframe(rajaban_tampil, use_container_width=True)
+            else:
+                st.info("Belum ada data iuran Rajaban.")
+
+    st.divider()
+
     tgl_salasaan = tanggal_berikutnya(0)
     tgl_rabu = tanggal_berikutnya(1)
-    tgl_senin = tanggal_berikutnya(0)
-    
-    # Pastikan variabel ini ada sebelum kolom dibuat
-    tgl_salasaan = tanggal_berikutnya(0)
-    tgl_rabu = tanggal_berikutnya(1)
-    tgl_senin = tanggal_berikutnya(0)
-    
-    # Ambil nilai default ustadz jika belum ada pengganti
     ustadz_rabu_default = pengajian_malam_rabu[index_rotasi_rabu(tgl_rabu)]
     ustadz_rabu = get_setting_pengajian("Pengajian Malam Rebo", "PengisiManual", ustadz_rabu_default)
-    
+    tgl_senin = tanggal_berikutnya(0)
     ustadz_senin_default = pengajian_senin[index_rotasi_senin(tgl_senin)]
     ustadz_senin = get_setting_pengajian("Pengajian Senenan Ibu-Ibu", "PengisiManual", ustadz_senin_default)
 
+    st.markdown("## 📌 Jadwal Kegiatan Rutin Pekanan")
     a, b, c = st.columns(3)
 
     with a:
         st.markdown(f"""
-        <div style="background:#eff6ff;border:1px solid #3b82f6;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-            <h3>📘 Pengajian Malam Selasa</h3>
+        <div style="background:#ecfeff;border:1px solid #06b6d4;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
+            <h3>📖 Pengajian Salasaan</h3>
             <p><b>📅 Tanggal:</b> {format_tanggal(tgl_salasaan)}</p>
-            <p><b>🕢 Waktu:</b> 19:30 - 21:30 WIB</p>
-            <p><b>👳 Pengisi:</b> - </p>
+            <p><b>🕢 Waktu:</b> Ba'da Isya</p>
+            <p><b>📍 Tempat:</b> Madrasah Al-Mutmainnah</p>
+            <p style="font-size:14px;color:#374151;">Pengumuman otomatis: Senin pukul 16.00 WIB.</p>
         </div>
         """, unsafe_allow_html=True)
 
     with b:
-        pengisi_tampil = st.session_state.ustadz_pengganti if (st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Malam Rebo") else ustadz_rabu
         st.markdown(f"""
         <div style="background:#f0fdf4;border:1px solid #22c55e;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
             <h3>🕌 Pengajian Malam Rebo</h3>
             <p><b>📅 Tanggal:</b> {format_tanggal(tgl_rabu)}</p>
             <p><b>🕢 Waktu:</b> 19:30 - 21:30 WIB</p>
-            <p><b>👳 Pengisi:</b> {pengisi_tampil}</p>
+            <p><b>👳 Pengisi:</b> {ustadz_rabu}</p>
+            <p style="font-size:14px;color:#374151;">Pengisi bisa diganti dari menu ⚙️ Pengaturan Pengajian.</p>
         </div>
         """, unsafe_allow_html=True)
 
     with c:
-        pengisi_ibu_tampil = st.session_state.ustadz_pengganti if (st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Senenan Ibu-Ibu") else ustadz_senin
         st.markdown(f"""
         <div style="background:#fffbeb;border:1px solid #f59e0b;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
             <h3>🌸 Pengajian Senenan Ibu-Ibu</h3>
             <p><b>📅 Tanggal:</b> {format_tanggal(tgl_senin)}</p>
             <p><b>🕢 Waktu:</b> 07:30 - 09:00 WIB</p>
-            <p><b>👳 Pengisi:</b> {pengisi_ibu_tampil}</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with a:
-        st.markdown(f"""
-        <div style="background:#eff6ff;border:1px solid #3b82f6;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-            <h3>📘 Pengajian Malam Selasa</h3>
-            <p><b>📅 Tanggal:</b> {format_tanggal(tgl_salasaan)}</p>
-            <p><b>🕢 Waktu:</b> 19:30 - 21:30 WIB</p>
-            <p><b>👳 Pengisi:</b> - </p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with b:
-        pengisi_tampil = st.session_state.ustadz_pengganti if (st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Malam Rebo") else ustadz_rabu
-        st.markdown(f"""
-        <div style="background:#f0fdf4;border:1px solid #22c55e;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-            <h3>🕌 Pengajian Malam Rebo</h3>
-            <p><b>📅 Tanggal:</b> {format_tanggal(tgl_rabu)}</p>
-            <p><b>🕢 Waktu:</b> 19:30 - 21:30 WIB</p>
-            <p><b>👳 Pengisi:</b> {pengisi_tampil}</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with c:
-        pengisi_ibu_tampil = st.session_state.ustadz_pengganti if (st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Senenan Ibu-Ibu") else ustadz_senin
-        st.markdown(f"""
-        <div style="background:#fffbeb;border:1px solid #f59e0b;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-            <h3>🌸 Pengajian Senenan Ibu-Ibu</h3>
-            <p><b>📅 Tanggal:</b> {format_tanggal(tgl_senin)}</p>
-            <p><b>🕢 Waktu:</b> 07:30 - 09:00 WIB</p>
-            <p><b>👳 Pengisi:</b> {pengisi_ibu_tampil}</p>
+            <p><b>👳 Pengisi:</b> {ustadz_senin}</p>
+            <p style="font-size:14px;color:#374151;">Pengumuman otomatis: Minggu pukul 20.00 WIB.</p>
         </div>
         """, unsafe_allow_html=True)
 
     st.markdown("""
-    <div style="background:#eff6ff;border:1px solid #3b82f6;padding:20px;border-radius:20px;margin-top:20px;">
-        <h3>✨ Syahriahan Sholawat</h3>
-        <p><b>📅 Status:</b> Manual dari menu Pengumuman / Share WhatsApp.</p>
-        <p><b>📍 Tempat:</b> Masjid Jami Al-Falah</p>
+    <div style="background:#eff6ff;border:1px solid #3b82f6;padding:22px;border-radius:22px;margin-top:18px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
+        <h3>🤲 Syahriahan Sholawat</h3>
+        <p><b>Status:</b> Manual dari menu Pengumuman / Share WhatsApp.</p>
+        <p><b>Tempat:</b> Masjid Jami Al-Falah</p>
+        <p style="font-size:14px;color:#374151;">Syahriahan tidak dijadwalkan otomatis agar tidak salah tanggal. Admin dapat mengirim pengumuman manual saat diperlukan.</p>
     </div>
     """, unsafe_allow_html=True)
-    
+
     st.divider()
+
     st.subheader("📞 Hubungi Pengurus DKM")
+    teks_wa_admin = "Assalamu'alaikum, saya ingin menghubungi pengurus DKM Masjid Jami Al-Falah."
     st.markdown(f"<a class='wa-button' href='{wa_link(teks_wa_admin)}' target='_blank'>📲 Hubungi DKM via WhatsApp</a>", unsafe_allow_html=True)
+
     st.divider()
+
+    st.divider()
+
     st.markdown("## 🕌 Jadwal Sholat Hari Ini - Cianjur")
     s1, s2, s3, s4, s5 = st.columns(5)
     with s1:
