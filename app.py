@@ -1417,7 +1417,7 @@ h1, h2, h3 {
 
     st.markdown("## 📌 Jadwal Kegiatan Rutin Pekanan")
     a, b, c = st.columns(3)
- a, b, c = st.columns(3)
+a, b, c = st.columns(3)
 
 a, b, c = st.columns(3)
 
