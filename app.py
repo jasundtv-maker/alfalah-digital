@@ -1418,9 +1418,12 @@ h1, h2, h3 {
     st.markdown("## 📌 Jadwal Kegiatan Rutin Pekanan")
     a, b, c = st.columns(3)
 
-    with b:
-        # Tentukan pengisi (Gunakan pengisi darurat jika ada)
-        pengisi_tampil = st.session_state.ustadz_pengganti if st.session_state.ustadz_pengganti else ustadz_rabu
+   with b:
+        # Cek apakah pengganti ditujukan untuk Malam Rebo
+        if st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Malam Rebo":
+            pengisi_tampil = st.session_state.ustadz_pengganti
+        else:
+            pengisi_tampil = ustadz_rabu
         
         st.markdown(f"""
         <div style="background:#f0fdf4;border:1px solid #22c55e;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
@@ -1433,8 +1436,11 @@ h1, h2, h3 {
         """, unsafe_allow_html=True)
 
     with c:
-        # Tambahkan logika ini: jika ada ustadz pengganti, gunakan itu; jika tidak, gunakan jadwal rutin
-        pengisi_ibu_tampil = st.session_state.ustadz_pengganti if st.session_state.ustadz_pengganti else ustadz_senin
+        # Cek apakah pengganti ditujukan untuk Ibu-Ibu
+        if st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Senenan Ibu-Ibu":
+            pengisi_ibu_tampil = st.session_state.ustadz_pengganti
+        else:
+            pengisi_ibu_tampil = ustadz_senin
         
         st.markdown(f"""
         <div style="background:#fffbeb;border:1px solid #f59e0b;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
