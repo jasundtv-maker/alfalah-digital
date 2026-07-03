@@ -1417,9 +1417,9 @@ h1, h2, h3 {
 
     st.markdown("## 📌 Jadwal Kegiatan Rutin Pekanan")
 st.markdown("## 📌 Jadwal Kegiatan Rutin Pekanan")
-    a, b, c = st.columns(3)
+a, b, c = st.columns(3)
 
-    with a:
+   with a:
         st.markdown(f"""
         <div style="background:#eff6ff;border:1px solid #3b82f6;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
             <h3>📘 Pengajian Malam Selasa</h3>
