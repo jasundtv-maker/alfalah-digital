@@ -1428,7 +1428,7 @@ a, b, c = st.columns(3)
         </div>
         """, unsafe_allow_html=True)
 
-    with b:
+     with b:
         pengisi_tampil = st.session_state.ustadz_pengganti if (st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Malam Rebo") else ustadz_rabu
         st.markdown(f"""
         <div style="background:#f0fdf4;border:1px solid #22c55e;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
