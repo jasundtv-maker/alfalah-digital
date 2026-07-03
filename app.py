@@ -1495,7 +1495,7 @@ with c:
     with s5:
         st.markdown(f"<div class='prayer-card'><h3>Isya</h3><div class='prayer-time'>{sholat['Isya']}</div></div>", unsafe_allow_html=True)
 
-elif menu == "💰 Input Kas":
+    elif menu == "💰 Input Kas":
     st.subheader("💰 Input Kas Admin")
     with st.form("form_kas"):
         c1, c2, c3 = st.columns(3)
