@@ -1421,17 +1421,6 @@ h1, h2, h3 {
         </div>
         """, unsafe_allow_html=True)
 
-    with b:
-        st.markdown(f"""
-        <div style="background:#f0fdf4;border:1px solid #22c55e;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-            <h3>🕌 Pengajian Malam Rebo</h3>
-            <p><b>📅 Tanggal:</b> {format_tanggal(tgl_rabu)}</p>
-            <p><b>🕢 Waktu:</b> 19:30 - 21:30 WIB</p>
-            <p><b>👳 Pengisi:</b> {ustadz_rabu}</p>
-            <p style="font-size:14px;color:#374151;">Pengisi bisa diganti dari menu ⚙️ Pengaturan Pengajian.</p>
-        </div>
-        """, unsafe_allow_html=True)
-
     with c:
         # Tambahkan logika ini: jika ada ustadz pengganti, gunakan itu; jika tidak, gunakan jadwal rutin
         pengisi_ibu_tampil = st.session_state.ustadz_pengganti if st.session_state.ustadz_pengganti else ustadz_senin
