@@ -1023,6 +1023,18 @@ if menu == "🏠 Dashboard":
     tgl_rabu = tanggal_berikutnya(1)
     tgl_senin = tanggal_berikutnya(0)
     
+    # Pastikan variabel ini ada sebelum kolom dibuat
+    tgl_salasaan = tanggal_berikutnya(0)
+    tgl_rabu = tanggal_berikutnya(1)
+    tgl_senin = tanggal_berikutnya(0)
+    
+    # Ambil nilai default ustadz jika belum ada pengganti
+    ustadz_rabu_default = pengajian_malam_rabu[index_rotasi_rabu(tgl_rabu)]
+    ustadz_rabu = get_setting_pengajian("Pengajian Malam Rebo", "PengisiManual", ustadz_rabu_default)
+    
+    ustadz_senin_default = pengajian_senin[index_rotasi_senin(tgl_senin)]
+    ustadz_senin = get_setting_pengajian("Pengajian Senenan Ibu-Ibu", "PengisiManual", ustadz_senin_default)
+
     a, b, c = st.columns(3)
 
     with a:
@@ -1056,7 +1068,6 @@ if menu == "🏠 Dashboard":
             <p><b>👳 Pengisi:</b> {pengisi_ibu_tampil}</p>
         </div>
         """, unsafe_allow_html=True)
-    a, b, c = st.columns(3)
 
     with a:
         st.markdown(f"""
