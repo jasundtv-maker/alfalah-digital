@@ -1416,9 +1416,10 @@ h1, h2, h3 {
     ustadz_senin = get_setting_pengajian("Pengajian Senenan Ibu-Ibu", "PengisiManual", ustadz_senin_default)
 
     st.markdown("## 📌 Jadwal Kegiatan Rutin Pekanan")
-a, b, c = st.columns(3)
+st.markdown("## 📌 Jadwal Kegiatan Rutin Pekanan")
+    a, b, c = st.columns(3)
 
-with a:
+    with a:
         st.markdown(f"""
         <div style="background:#eff6ff;border:1px solid #3b82f6;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
             <h3>📘 Pengajian Malam Selasa</h3>
@@ -1428,7 +1429,7 @@ with a:
         </div>
         """, unsafe_allow_html=True)
 
-with b:
+    with b:
         pengisi_tampil = st.session_state.ustadz_pengganti if (st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Malam Rebo") else ustadz_rabu
         st.markdown(f"""
         <div style="background:#f0fdf4;border:1px solid #22c55e;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
@@ -1439,7 +1440,7 @@ with b:
         </div>
         """, unsafe_allow_html=True)
 
-with c:
+    with c:
         pengisi_ibu_tampil = st.session_state.ustadz_pengganti if (st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Senenan Ibu-Ibu") else ustadz_senin
         st.markdown(f"""
         <div style="background:#fffbeb;border:1px solid #f59e0b;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
@@ -1450,32 +1451,19 @@ with c:
         </div>
         """, unsafe_allow_html=True)
 
-    # Ini adalah bagian Syahriahan yang diletakkan di luar kolom agar rapi
-        st.markdown("""
+    st.markdown("""
     <div style="background:#eff6ff;border:1px solid #3b82f6;padding:20px;border-radius:20px;margin-top:20px;">
         <h3>✨ Syahriahan Sholawat</h3>
         <p><b>📅 Status:</b> Manual dari menu Pengumuman / Share WhatsApp.</p>
         <p><b>📍 Tempat:</b> Masjid Jami Al-Falah</p>
-        <p style="font-size:14px;">Syahriahan tidak dijadwalkan otomatis agar tidak salah tanggal. Admin dapat mengirim pengumuman manual.</p>
     </div>
     """, unsafe_allow_html=True)
     
-st.divider()
-<div style="background:#eff6ff;border:1px solid #3b82f6;padding:22px;border-radius:22px;margin-top:18px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-            <h3>🤲 Syahriahan Sholawat</h3>
-            <p><b>Status:</b> Manual dari menu Pengumuman / Share WhatsApp.</p>
-            <p><b>Tempat:</b> Masjid Jami Al-Falah</p>
-            <p style="font-size:14px;color:#374151;">Syahriahan tidak dijadwalkan otomatis agar tidak salah tanggal. Admin dapat mengirim pengumuman manual saat diperlukan.</p>
-    </div>
-    """, unsafe_allow_html=True)
-
     st.divider()
 
     st.subheader("📞 Hubungi Pengurus DKM")
     teks_wa_admin = "Assalamu'alaikum, saya ingin menghubungi pengurus DKM Masjid Jami Al-Falah."
     st.markdown(f"<a class='wa-button' href='{wa_link(teks_wa_admin)}' target='_blank'>📲 Hubungi DKM via WhatsApp</a>", unsafe_allow_html=True)
-
-    st.divider()
 
     st.divider()
 
@@ -1492,7 +1480,7 @@ st.divider()
     with s5:
         st.markdown(f"<div class='prayer-card'><h3>Isya</h3><div class='prayer-time'>{sholat['Isya']}</div></div>", unsafe_allow_html=True)
 
-    elif menu == "💰 Input Kas":
+elif menu == "💰 Input Kas":
     st.subheader("💰 Input Kas Admin")
     with st.form("form_kas"):
         c1, c2, c3 = st.columns(3)
