@@ -1418,7 +1418,7 @@ h1, h2, h3 {
     st.markdown("## 📌 Jadwal Kegiatan Rutin Pekanan")
 a, b, c = st.columns(3)
 
-     with a:
+with a:
         st.markdown(f"""
         <div style="background:#eff6ff;border:1px solid #3b82f6;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
             <h3>📘 Pengajian Malam Selasa</h3>
@@ -1428,7 +1428,7 @@ a, b, c = st.columns(3)
         </div>
         """, unsafe_allow_html=True)
 
-     with b:
+with b:
         pengisi_tampil = st.session_state.ustadz_pengganti if (st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Malam Rebo") else ustadz_rabu
         st.markdown(f"""
         <div style="background:#f0fdf4;border:1px solid #22c55e;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
@@ -1439,7 +1439,7 @@ a, b, c = st.columns(3)
         </div>
         """, unsafe_allow_html=True)
 
-     with c:
+with c:
         pengisi_ibu_tampil = st.session_state.ustadz_pengganti if (st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Senenan Ibu-Ibu") else ustadz_senin
         st.markdown(f"""
         <div style="background:#fffbeb;border:1px solid #f59e0b;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
