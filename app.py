@@ -948,7 +948,18 @@ st.sidebar.title("🕌 APP AL-FALAH V20")
 if "ustadz_pengganti" not in st.session_state:
     st.session_state.ustadz_pengganti = ""
 
+# Tambahkan fitur ganti ustadz darurat di Sidebar
+if "ustadz_pengganti" not in st.session_state:
+    st.session_state.ustadz_pengganti = ""
+if "kegiatan_pengganti" not in st.session_state:
+    st.session_state.kegiatan_pengganti = "Pengajian Malam Rebo"
+
 with st.sidebar.expander("🛠️ Pengganti Ustadz Darurat"):
+    st.session_state.kegiatan_pengganti = st.selectbox(
+        "Pilih Kegiatan yang Diganti",
+        ["Pengajian Malam Rebo", "Pengajian Senenan Ibu-Ibu"]
+    )
+    
     daftar_ustadz = get_daftar_ustadz_dari_sheet()
     st.session_state.ustadz_pengganti = st.selectbox(
         "Pilih Ustadz Pengganti", 
