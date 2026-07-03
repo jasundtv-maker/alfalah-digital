@@ -1461,7 +1461,7 @@ with c:
     """, unsafe_allow_html=True)
     
 st.divider()
-    <div style="background:#eff6ff;border:1px solid #3b82f6;padding:22px;border-radius:22px;margin-top:18px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
+        <div style="background:#eff6ff;border:1px solid #3b82f6;padding:22px;border-radius:22px;margin-top:18px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
         <h3>🤲 Syahriahan Sholawat</h3>
         <p><b>Status:</b> Manual dari menu Pengumuman / Share WhatsApp.</p>
         <p><b>Tempat:</b> Masjid Jami Al-Falah</p>
