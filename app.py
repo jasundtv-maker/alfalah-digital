@@ -949,8 +949,13 @@ if "ustadz_pengganti" not in st.session_state:
     st.session_state.ustadz_pengganti = ""
 
 with st.sidebar.expander("🛠️ Pengganti Ustadz Darurat"):
-    st.session_state.ustadz_pengganti = st.text_input("Ganti Nama Ustadz Hari Ini", value=st.session_state.ustadz_pengganti)
-    st.caption("Kosongkan jika tidak ada penggantian.")
+    daftar_ustadz = get_daftar_ustadz_dari_sheet()
+    st.session_state.ustadz_pengganti = st.selectbox(
+        "Pilih Ustadz Pengganti", 
+        [""] + daftar_ustadz, 
+        format_func=lambda x: "Batal / Hapus Pengganti" if x == "" else x
+    )
+    st.caption("Pilih nama dari daftar untuk menggantikan jadwal otomatis.")
 mode = st.sidebar.radio("Mode Aplikasi", ["👥 Jamaah", "🔐 Admin"])
 
 if mode == "🔐 Admin":
