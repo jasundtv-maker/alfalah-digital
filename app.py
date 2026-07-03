@@ -1416,54 +1416,51 @@ h1, h2, h3 {
     ustadz_senin = get_setting_pengajian("Pengajian Senenan Ibu-Ibu", "PengisiManual", ustadz_senin_default)
 
     st.markdown("## 📌 Jadwal Kegiatan Rutin Pekanan")
-    a, b, c = st.columns(3)
 a, b, c = st.columns(3)
 
-a, b, c = st.columns(3)
+    with a:
+        st.markdown(f"""
+        <div style="background:#eff6ff;border:1px solid #3b82f6;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
+            <h3>📘 Pengajian Malam Selasa</h3>
+            <p><b>📅 Tanggal:</b> {format_tanggal(tgl_salasaan)}</p>
+            <p><b>🕢 Waktu:</b> 19:30 - 21:30 WIB</p>
+            <p><b>👳 Pengisi:</b> - </p>
+        </div>
+        """, unsafe_allow_html=True)
 
-with a:
-    st.markdown(f"""
-    <div style="background:#eff6ff;border:1px solid #3b82f6;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-        <h3>📘 Pengajian Malam Selasa</h3>
-        <p><b>📅 Tanggal:</b> {format_tanggal(tgl_salasaan)}</p>
-        <p><b>🕢 Waktu:</b> 19:30 - 21:30 WIB</p>
-        <p><b>👳 Pengisi:</b> - </p>
-        <p style="font-size:14px;color:#374151;">Kegiatan rutin mingguan jamaah (Bapak-bapak).</p>
-    </div>
-    """, unsafe_allow_html=True)
+    with b:
+        pengisi_tampil = st.session_state.ustadz_pengganti if (st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Malam Rebo") else ustadz_rabu
+        st.markdown(f"""
+        <div style="background:#f0fdf4;border:1px solid #22c55e;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
+            <h3>🕌 Pengajian Malam Rebo</h3>
+            <p><b>📅 Tanggal:</b> {format_tanggal(tgl_rabu)}</p>
+            <p><b>🕢 Waktu:</b> 19:30 - 21:30 WIB</p>
+            <p><b>👳 Pengisi:</b> {pengisi_tampil}</p>
+        </div>
+        """, unsafe_allow_html=True)
 
-with b:
-    if st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Malam Rebo":
-        pengisi_tampil = st.session_state.ustadz_pengganti
-    else:
-        pengisi_tampil = ustadz_rabu
-        
-    st.markdown(f"""
-    <div style="background:#f0fdf4;border:1px solid #22c55e;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-        <h3>🕌 Pengajian Malam Rebo</h3>
-        <p><b>📅 Tanggal:</b> {format_tanggal(tgl_rabu)}</p>
-        <p><b>🕢 Waktu:</b> 19:30 - 21:30 WIB</p>
-        <p><b>👳 Pengisi:</b> {pengisi_tampil}</p>
-        <p style="font-size:14px;color:#374151;">Pengisi bisa diganti dari menu ⚙️ Pengaturan Pengajian.</p>
-    </div>
-    """, unsafe_allow_html=True)
+    with c:
+        pengisi_ibu_tampil = st.session_state.ustadz_pengganti if (st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Senenan Ibu-Ibu") else ustadz_senin
+        st.markdown(f"""
+        <div style="background:#fffbeb;border:1px solid #f59e0b;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
+            <h3>🌸 Pengajian Senenan Ibu-Ibu</h3>
+            <p><b>📅 Tanggal:</b> {format_tanggal(tgl_senin)}</p>
+            <p><b>🕢 Waktu:</b> 07:30 - 09:00 WIB</p>
+            <p><b>👳 Pengisi:</b> {pengisi_ibu_tampil}</p>
+        </div>
+        """, unsafe_allow_html=True)
 
-with c:
-    if st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Senenan Ibu-Ibu":
-        pengisi_ibu_tampil = st.session_state.ustadz_pengganti
-    else:
-        pengisi_ibu_tampil = ustadz_senin
-        
-    st.markdown(f"""
-    <div style="background:#fffbeb;border:1px solid #f59e0b;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-        <h3>🌸 Pengajian Senenan Ibu-Ibu</h3>
-        <p><b>📅 Tanggal:</b> {format_tanggal(tgl_senin)}</p>
-        <p><b>🕢 Waktu:</b> 07:30 - 09:00 WIB</p>
-        <p><b>👳 Pengisi:</b> {pengisi_ibu_tampil}</p>
-        <p style="font-size:14px;color:#374151;">Pengumuman otomatis: Minggu pukul 20.00 WIB.</p>
-    </div>
-    """, unsafe_allow_html=True)
+    # Ini adalah bagian Syahriahan yang diletakkan di luar kolom agar rapi
     st.markdown("""
+    <div style="background:#eff6ff;border:1px solid #3b82f6;padding:20px;border-radius:20px;margin-top:20px;">
+        <h3>✨ Syahriahan Sholawat</h3>
+        <p><b>📅 Status:</b> Manual dari menu Pengumuman / Share WhatsApp.</p>
+        <p><b>📍 Tempat:</b> Masjid Jami Al-Falah</p>
+        <p style="font-size:14px;">Syahriahan tidak dijadwalkan otomatis agar tidak salah tanggal. Admin dapat mengirim pengumuman manual.</p>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    st.divider()
     <div style="background:#eff6ff;border:1px solid #3b82f6;padding:22px;border-radius:22px;margin-top:18px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
         <h3>🤲 Syahriahan Sholawat</h3>
         <p><b>Status:</b> Manual dari menu Pengumuman / Share WhatsApp.</p>
