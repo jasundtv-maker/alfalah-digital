@@ -1417,7 +1417,16 @@ h1, h2, h3 {
 
     st.markdown("## 📌 Jadwal Kegiatan Rutin Pekanan")
     a, b, c = st.columns(3)
-
+  with a:
+        st.markdown(f"""
+        <div style="background:#eff6ff;border:1px solid #3b82f6;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
+            <h3>📘 Pengajian Malam Selasa</h3>
+            <p><b>📅 Tanggal:</b> {{format_tanggal(tgl_salasaan)}}</p>
+            <p><b>🕢 Waktu:</b> 19:30 - 21:30 WIB</p>
+            <p><b>👳 Pengisi:</b> - </p>
+            <p style="font-size:14px;color:#374151;">Kegiatan rutin mingguan jamaah (Bapak-bapak).</p>
+        </div>
+        """, unsafe_allow_html=True)
    with b:
     # Cek apakah pengganti ditujukan untuk Malam Rebo
     if st.session_state.ustadz_pengganti != "" and st.session_state.kegiatan_pengganti == "Pengajian Malam Rebo":
