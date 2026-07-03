@@ -1451,7 +1451,7 @@ with c:
         """, unsafe_allow_html=True)
 
     # Ini adalah bagian Syahriahan yang diletakkan di luar kolom agar rapi
-    st.markdown("""
+        st.markdown("""
     <div style="background:#eff6ff;border:1px solid #3b82f6;padding:20px;border-radius:20px;margin-top:20px;">
         <h3>✨ Syahriahan Sholawat</h3>
         <p><b>📅 Status:</b> Manual dari menu Pengumuman / Share WhatsApp.</p>
