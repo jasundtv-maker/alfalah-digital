@@ -280,7 +280,18 @@ def load_sheet_csv(sheet_name):
         return pd.read_csv(url, dtype=str).fillna("")
     except Exception:
         return pd.DataFrame()
-
+def get_daftar_ustadz_dari_sheet():
+    df = load_sheet_csv("Jadwal Pengajian")
+    if df.empty:
+        return ["Ustadz Ihin", "Ustadz Nanang", "Ustadz Jujun", "Aang Deden"]
+    
+    kolom_pengisi = ["Pengisi_1", "Pengisi_2", "Pengisi_3", "Pengisi_4"]
+    daftar_nama = []
+    for kol in kolom_pengisi:
+        if kol in df.columns:
+            daftar_nama.extend(df[kol].unique())
+    
+    return sorted([n for n in set(daftar_nama) if str(n).strip()])
 def rapikan_jamaah_df(df):
     for k in KOLOM_JAMAAH:
         if k not in df.columns:
