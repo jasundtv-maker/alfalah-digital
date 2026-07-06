@@ -3,8 +3,8 @@ name: Al-Falah Digital V21 Auto
 on:
   schedule:
     - cron: "0 13 * * 0"   # Minggu 20:00 WIB - Pengajian Senenan
-    - cron: "0 9 * * 1"    # Senin 16:00 WIB - Pengajian Salasaan
-    - cron: "0 9 * * 2"    # Selasa 16:00 WIB - Pengajian Malam Rebo
+    - cron: "0 0 * * 1"    # Senin 07:00 WIB - Pengajian Salasaan
+    - cron: "0 0 * * 2"    # Selasa 07:00 WIB - Pengajian Malam Rebo
 
   workflow_dispatch:
 
