@@ -1468,12 +1468,24 @@ elif menu == "💰 Input Kas":
         jumlah = st.number_input("Jumlah", min_value=0, step=1000)
         petugas = st.text_input("Petugas", value="Aceng Abdul Roup")
         simpan = st.form_submit_button("💾 Simpan Kas")
+        
     if simpan:
-        data = pd.DataFrame([{"Tanggal": str(tanggal), "Jenis": jenis, "Kategori": kategori, "Keterangan": keterangan, "Jumlah": jumlah, "Petugas": petugas}])
-        kas_df = pd.concat([kas_df, data], ignore_index=True)
-        save_kas(kas_df)
-        kirim_telegram(f"🕌 APP MASJID JAMI AL-FALAH\n\nData Kas Baru\nJenis: {jenis}\nKategori: {kategori}\nTanggal: {tanggal}\nJumlah: {rupiah(jumlah)}\nPetugas: {petugas}\nKeterangan: {keterangan}")
-        st.success("Data kas berhasil disimpan.")
+        try:
+            sh, info = koneksi_google_sheet_write()
+            if sh is not None:
+                ws = sh.worksheet("Kas Masjid")
+                ws.append_row(
+                    [str(tanggal), str(jenis), str(kategori), str(keterangan), float(jumlah or 0), str(petugas)],
+                    value_input_option="USER_ENTERED"
+                )
+                st.success("Data kas berhasil disimpan ke Google Sheet!")
+                kirim_telegram(f"🕌 APP MASJID JAMI AL-FALAH\n\nData Kas Baru\nJenis: {jenis}\nKategori: {kategori}\nTanggal: {tanggal}\nJumlah: {rupiah(jumlah)}\nPetugas: {petugas}\nKeterangan: {keterangan}")
+                st.cache_data.clear() # Membersihkan cache agar saldo langsung update
+                st.rerun() # Refresh halaman otomatis
+            else:
+                st.error(f"Gagal koneksi ke Sheet: {info}")
+        except Exception as e:
+            st.error(f"Error menyimpan: {str(e)}")
 
 elif menu == "📦 Input Kotak Amal":
     st.subheader("📦 Input Kotak Amal Admin")
@@ -1490,31 +1502,30 @@ elif menu == "📦 Input Kotak Amal":
         simpan = st.form_submit_button("💾 Simpan Kotak Amal")
 
     if simpan:
-        data = pd.DataFrame([{"Tanggal": str(tanggal), "Jenis": "Pemasukan", "Kategori": kategori_kotak, "Keterangan": keterangan, "Jumlah": jumlah, "Petugas": petugas}])
-        kas_df = pd.concat([kas_df, data], ignore_index=True)
-        save_kas(kas_df)
-        pesan_admin = f"🕌 APP MASJID JAMI AL-FALAH\n\nPemasukan {kategori_kotak}\nTanggal: {tanggal}\nJumlah: {rupiah(jumlah)}\nPetugas: {petugas}\nKeterangan: {keterangan}"
-        kirim_telegram(pesan_admin)
-        st.success(f"{kategori_kotak} berhasil disimpan.")
-
-        if kirim_wa:
-            pesan_wa = f"""🕌 LAPORAN TRANSPARANSI {kategori_kotak.upper()}
-Masjid Jami AL-FALAH Kp. Caringin
-
-Tanggal: {format_tanggal(tanggal)}
-Jumlah: {rupiah(jumlah)}
-Petugas: {petugas}
-Keterangan: {keterangan}
-
-🌐 Laporan lengkap bisa dilihat di aplikasi:
-{LINK_APP}
-
-Jazakumullahu khairan.
-🕌 DKM Masjid Jami AL-FALAH"""
-            sukses, gagal, log_hasil = kirim_broadcast_wa_ke_jamaah(pesan_wa, f"Laporan {kategori_kotak}")
-            st.info(f"Laporan WA selesai. Berhasil: {sukses} | Gagal: {gagal}")
-            st.dataframe(pd.DataFrame(log_hasil), use_container_width=True)
-
+        try:
+            sh, info = koneksi_google_sheet_write()
+            if sh is not None:
+                ws = sh.worksheet("Kas Masjid")
+                ws.append_row(
+                    [str(tanggal), "Pemasukan", str(kategori_kotak), str(keterangan), float(jumlah or 0), str(petugas)],
+                    value_input_option="USER_ENTERED"
+                )
+                
+                pesan_admin = f"🕌 APP MASJID JAMI AL-FALAH\n\nPemasukan {kategori_kotak}\nTanggal: {tanggal}\nJumlah: {rupiah(jumlah)}\nPetugas: {petugas}\nKeterangan: {keterangan}"
+                kirim_telegram(pesan_admin)
+                st.success(f"{kategori_kotak} berhasil disimpan ke Google Sheet!")
+                
+                if kirim_wa:
+                    pesan_wa = f"🕌 LAPORAN TRANSPARANSI {kategori_kotak.upper()}\nMasjid Jami AL-FALAH Kp. Caringin\n\nTanggal: {format_tanggal(tanggal)}\nJumlah: {rupiah(jumlah)}\nPetugas: {petugas}\nKeterangan: {keterangan}\n\n🌐 Laporan lengkap bisa dilihat di aplikasi:\n{LINK_APP}\n\nJazakumullahu khairan.\n🕌 DKM Masjid Jami AL-FALAH"
+                    sukses, gagal, log_hasil = kirim_broadcast_wa_ke_jamaah(pesan_wa, f"Laporan {kategori_kotak}")
+                    st.info(f"Laporan WA selesai. Berhasil: {sukses} | Gagal: {gagal}")
+                
+                st.cache_data.clear() # Membersihkan cache
+                st.rerun() # Refresh halaman otomatis
+            else:
+                st.error(f"Gagal koneksi ke Sheet: {info}")
+        except Exception as e:
+            st.error(f"Error menyimpan: {str(e)}")
 elif menu == "🏫 Kas Madrasah":
     st.subheader("🏫 Kas Madrasah")
     st.caption("Input khusus kas madrasah: kotak amal Senenan, donatur madrasah, dan pengeluaran madrasah.")
