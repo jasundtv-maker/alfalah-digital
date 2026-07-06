@@ -281,9 +281,16 @@ def init_jamaah():
         pd.DataFrame(DATA_JAMAAH_AWAL, columns=KOLOM_JAMAAH).to_csv(JAMAAH_FILE, index=False)
 
 def load_sheet_csv(sheet_name):
-    """Baca Google Sheet publik via CSV. Jika gagal, return DataFrame kosong."""
+    """Baca Google Sheet publik via CSV dengan ANTI-CACHE agar data langsung update."""
     try:
-        url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={urllib.parse.quote(sheet_name)}"
+        import time
+        import urllib.parse
+        import pandas as pd
+        
+        # Menambahkan parameter waktu acak (_cb) agar Google selalu mengirimkan data detik ini juga (bypass cache)
+        waktu_sekarang = int(time.time())
+        url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={urllib.parse.quote(sheet_name)}&_cb={waktu_sekarang}"
+        
         return pd.read_csv(url, dtype=str).fillna("")
     except Exception:
         return pd.DataFrame()
