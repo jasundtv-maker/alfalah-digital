@@ -108,8 +108,6 @@ def load_kas():
             df[k] = 0 if k == "Jumlah" else ""
             
     return df[KOLOM_KAS]
-    except Exception:
-        return pd.DataFrame(DATA_KAS_AWAL, columns=KOLOM_KAS)
 
 def save_kas(df):
     df.to_csv(KAS_FILE, index=False)
