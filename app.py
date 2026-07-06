@@ -279,12 +279,27 @@ def init_jamaah():
 def load_sheet_csv(sheet_name):
     """Baca Google Sheet publik via CSV dengan Anti-Delay / Anti-Cache."""
     try:
-        # Menambahkan stempel waktu agar Google dipaksa mengirim data terbaru seketika (real-time)
         anti_delay = str(datetime.now().timestamp()).replace(".", "")
         url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={urllib.parse.quote(sheet_name)}&nocache={anti_delay}"
         return pd.read_csv(url, dtype=str).fillna("")
     except Exception:
         return pd.DataFrame()
+
+def load_kas():
+    """Membaca Kas Masjid langsung dari Google Sheet"""
+    df = load_sheet_csv("Kas Masjid")
+    if df.empty:
+        return pd.DataFrame(columns=KOLOM_KAS)
+
+    # Konversi data ke format yang benar
+    df["Jumlah"] = pd.to_numeric(df["Jumlah"], errors="coerce").fillna(0)
+    
+    # Memastikan kolom sesuai dengan KOLOM_KAS
+    for k in KOLOM_KAS:
+        if k not in df.columns:
+            df[k] = 0 if k == "Jumlah" else ""
+            
+    return df[KOLOM_KAS]
 
 def rapikan_jamaah_df(df):
     for k in KOLOM_JAMAAH:
