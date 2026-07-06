@@ -94,24 +94,20 @@ def init_kas():
         pd.DataFrame(DATA_KAS_AWAL, columns=KOLOM_KAS).to_csv(KAS_FILE, index=False)
 
 def load_kas():
-    init_kas()
-    try:
-        df = pd.read_csv(KAS_FILE)
-        # dukung file lama yang pakai huruf kecil dari V12
-        rename_map = {
-            "tanggal": "Tanggal",
-            "jenis": "Jenis",
-            "kategori": "Kategori",
-            "keterangan": "Keterangan",
-            "jumlah": "Jumlah",
-            "petugas": "Petugas",
-        }
-        df = df.rename(columns=rename_map)
-        for k in KOLOM_KAS:
-            if k not in df.columns:
-                df[k] = 0 if k == "Jumlah" else ""
-        df["Jumlah"] = pd.to_numeric(df["Jumlah"], errors="coerce").fillna(0)
-        return df[KOLOM_KAS]
+    """Membaca Kas Masjid langsung dari Google Sheet"""
+    df = load_sheet_csv("Kas Masjid")
+    if df.empty:
+        return pd.DataFrame(columns=KOLOM_KAS)
+
+    # Konversi data ke format yang benar
+    df["Jumlah"] = pd.to_numeric(df["Jumlah"], errors="coerce").fillna(0)
+    
+    # Memastikan kolom sesuai dengan KOLOM_KAS
+    for k in KOLOM_KAS:
+        if k not in df.columns:
+            df[k] = 0 if k == "Jumlah" else ""
+            
+    return df[KOLOM_KAS]
     except Exception:
         return pd.DataFrame(DATA_KAS_AWAL, columns=KOLOM_KAS)
 
@@ -281,16 +277,11 @@ def init_jamaah():
         pd.DataFrame(DATA_JAMAAH_AWAL, columns=KOLOM_JAMAAH).to_csv(JAMAAH_FILE, index=False)
 
 def load_sheet_csv(sheet_name):
-    """Baca Google Sheet publik via CSV dengan ANTI-CACHE agar data langsung update."""
+    """Baca Google Sheet publik via CSV dengan Anti-Delay / Anti-Cache."""
     try:
-        import time
-        import urllib.parse
-        import pandas as pd
-        
-        # Menambahkan parameter waktu acak (_cb) agar Google selalu mengirimkan data detik ini juga (bypass cache)
-        waktu_sekarang = int(time.time())
-        url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={urllib.parse.quote(sheet_name)}&_cb={waktu_sekarang}"
-        
+        # Menambahkan stempel waktu agar Google dipaksa mengirim data terbaru seketika (real-time)
+        anti_delay = str(datetime.now().timestamp()).replace(".", "")
+        url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={urllib.parse.quote(sheet_name)}&nocache={anti_delay}"
         return pd.read_csv(url, dtype=str).fillna("")
     except Exception:
         return pd.DataFrame()
