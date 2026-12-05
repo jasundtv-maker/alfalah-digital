@@ -937,7 +937,7 @@ def tampilkan_waktu_dashboard(target, sedang_berjalan):
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@700&family=Rakkas&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Rakkas&display=swap');
 [data-testid="stAppViewContainer"] { background: radial-gradient(ellipse at 75% 0%, #184440 0%, #082321 52%, #061c1b 100%); }
 [data-testid="stHeader"] { background: #082321d9; }
 [data-testid="stSidebar"] { background: linear-gradient(160deg, #17413c, #0b2927 55%, #103330); border-right: 1px solid #48776a; }
@@ -962,8 +962,8 @@ st.markdown("""
     filter: drop-shadow(0 2px 3px #081b16); animation: warna-judul 7s linear infinite;
 }
 .st-key-panel-agenda h4.judul-berjalan {
-    font: 700 clamp(1.18rem,2.1vw,1.65rem)/1.25 "DM Sans",sans-serif;
-    letter-spacing: -.015em;
+    font: 700 clamp(1.25rem,2.1vw,1.72rem)/1.25 "Playfair Display",Georgia,serif;
+    letter-spacing: -.012em;
 }
 .st-key-panel-agenda .judul-berjalan-rel { animation-duration: 17s; }
 @media (prefers-reduced-motion: no-preference) {
