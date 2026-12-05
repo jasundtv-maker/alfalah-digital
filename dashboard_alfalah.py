@@ -39,8 +39,8 @@ IKON = {
     "lentera": '<path d="M9 5V3h6v2m-7 2h8l2 3-2 9H8l-2-9 2-3zm1 14h6m-3-10v5m-2-2h4"/>',
     "keluar": '<path d="M12 3v9m5-7a8 8 0 1 1-10 0"/>',
 }
-MOTIF = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="none" stroke="#d4af37" stroke-opacity=".34" stroke-width="1" d="m32 3 8 13 15 1-1 15 8 8-13 8-1 14-15-8-13 8-1-15-15-1 8-14-8-13 15-1zM0 0l16 16m48 48L48 48M0 64l16-16M64 0 48 16"/></svg>'
-SILUET = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 95"><path fill="#041e1b" d="M0 95V80h32V50l5-7 5 7v45h15V72q12-14 24 0v23h19V60q38-48 76 0v35h19V76q12-16 24 0v19h19V43l5-9 5 9v52h20V64q12-18 25 0v31zm137-59V22h3v14z"/><path fill="#d4af37" d="M141 11a6 6 0 1 0 4 8 5 5 0 0 1-4-8z"/></svg>'
+MOTIF = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="none" stroke="#b5a17a" stroke-opacity=".34" stroke-width="1" d="m32 3 8 13 15 1-1 15 8 8-13 8-1 14-15-8-13 8-1-15-15-1 8-14-8-13 15-1zM0 0l16 16m48 48L48 48M0 64l16-16M64 0 48 16"/></svg>'
+SILUET = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 95"><path fill="#041e1b" d="M0 95V80h32V50l5-7 5 7v45h15V72q12-14 24 0v23h19V60q38-48 76 0v35h19V76q12-16 24 0v19h19V43l5-9 5 9v52h20V64q12-18 25 0v31zm137-59V22h3v14z"/><path fill="#b5a17a" d="M141 11a6 6 0 1 0 4 8 5 5 0 0 1-4-8z"/></svg>'
 
 
 def ikon_svg(nama, warna="currentColor"):
@@ -53,7 +53,7 @@ def uri_svg(svg):
 
 
 def aturan_ikon(pemilih, ikon):
-    return "\n".join(f'{pemilih} [role="radiogroup"] > :nth-child({urutan}) label p::before {{background-image:url("{uri_svg(ikon_svg(nama, "#f5d78e"))}");}}'
+    return "\n".join(f'{pemilih} [role="radiogroup"] > :nth-child({urutan}) label p::before {{background-image:url("{uri_svg(ikon_svg(nama, "#d8c6a0"))}");}}'
                      for urutan, nama in enumerate(ikon, start=1))
 
 
@@ -66,8 +66,8 @@ def gaya_dasbor(admin=False):
                          aturan_ikon(".st-key-bagian-alfalah", ["kalender", "kas", "buku", "pengumuman"])))
     st.markdown(f'''<style>{(ROOT / "dashboard_alfalah.css").read_text(encoding="utf-8")}
     :root{{--motif-alfalah:url("{uri_svg(MOTIF)}");--siluet-alfalah:url("{uri_svg(SILUET)}");
-    --lentera-alfalah:url("{uri_svg(ikon_svg('lentera', '#f5d78e'))}");--mihrab-alfalah:url("{uri_svg(ikon_svg('mihrab', '#c9a45c'))}");
-    --ikon-keluar:url("{uri_svg(ikon_svg('keluar', '#f5d78e'))}");--ikon-kontak:url("{uri_svg(ikon_svg('pesan', '#f5d78e'))}");}}{aturan}</style>''', unsafe_allow_html=True)
+    --lentera-alfalah:url("{uri_svg(ikon_svg('lentera', '#d8c6a0'))}");--mihrab-alfalah:url("{uri_svg(ikon_svg('mihrab', '#b5a17a'))}");
+    --ikon-keluar:url("{uri_svg(ikon_svg('keluar', '#d8c6a0'))}");--ikon-kontak:url("{uri_svg(ikon_svg('pesan', '#d8c6a0'))}");}}{aturan}</style>''', unsafe_allow_html=True)
 
 
 realtime = st.components.v2.component(
@@ -92,7 +92,7 @@ def panel_salat(payload):
 
 
 def kartu_saldo(nama, nominal, ikon, ornamen):
-    st.markdown(f'''<article class="kartu-saldo" style="--ornamen-kartu:url('{uri_svg(ikon_svg(ornamen, '#d4af37'))}')">
+    st.markdown(f'''<article class="kartu-saldo" style="--ornamen-kartu:url('{uri_svg(ikon_svg(ornamen, '#b5a17a'))}')">
 <span class="ikon-kartu">{ikon_svg(ikon)}</span><div><p>{escape(nama)}</p><strong>{escape(nominal)}</strong></div></article>''', unsafe_allow_html=True)
 
 
@@ -128,11 +128,11 @@ def tampilkan_tren_kas(df, tanggal, rupiah):
     )
     area = sumber.mark_area(interpolate="monotone", color=alt.Gradient(
         gradient="linear", x1=0, y1=1, x2=0, y2=0,
-        stops=[alt.GradientStop(color="rgba(212,175,55,0.02)", offset=0),
-        alt.GradientStop(color="rgba(245,215,142,0.42)", offset=1)]), clip=True).encode(y2=alt.datum(0))
-    titik = alt.OverlayMarkDef(color="#f5d78e", filled=True, size=34) if len(data) <= 7 else False
-    garis = sumber.mark_line(interpolate="monotone", color="#f5d78e", strokeWidth=2.5, point=titik)
+        stops=[alt.GradientStop(color="rgba(181,161,122,0.02)", offset=0),
+        alt.GradientStop(color="rgba(181,161,122,0.20)", offset=1)]), clip=True).encode(y2=alt.datum(0))
+    titik = alt.OverlayMarkDef(color="#d8c6a0", filled=True, size=34) if len(data) <= 7 else False
+    garis = sumber.mark_line(interpolate="monotone", color="#d8c6a0", strokeWidth=2.5, point=titik)
     hover = sumber.mark_point(opacity=0, size=110)
     chart = (area + garis + hover).properties(height=112, background="transparent").configure_view(stroke=None)
-    st.altair_chart(chart.configure_axis(gridColor="#a5bdb422", labelColor="#d7e7dd", labelFont="Poppins"), width="stretch", theme=None)
+    st.altair_chart(chart.configure_axis(gridColor="#aabdb325", labelColor="#aabdb3", labelFont="Poppins"), width="stretch", theme=None)
     st.caption(f"Pemasukan {rupiah(data['Pemasukan'].sum())} · Pengeluaran {rupiah(data['Pengeluaran'].sum())}")

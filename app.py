@@ -879,7 +879,7 @@ def tampilkan_waktu_dashboard(target, sedang_berjalan):
     target_wib = target.replace(tzinfo=timezone(timedelta(hours=7))).isoformat()
     label = "Berakhir dalam" if sedang_berjalan else "Dimulai dalam"
     components.html(f"""
-    <div id="waktu" style="color:#f0d597;font:600 13px system-ui; margin:0;"></div>
+    <div id="waktu" style="color:#d8c6a0;font:500 13px system-ui; margin:0;"></div>
     <script>
     const target = Date.parse({json.dumps(target_wib)});
     const label = {json.dumps(label)};
