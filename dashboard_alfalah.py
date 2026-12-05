@@ -96,6 +96,22 @@ def kartu_saldo(nama, nominal, ikon, ornamen):
 <span class="ikon-kartu">{ikon_svg(ikon)}</span><div><p>{escape(nama)}</p><strong>{escape(nominal)}</strong></div></article>''', unsafe_allow_html=True)
 
 
+def tampilkan_papan_pengumuman(data):
+    with st.container(border=True, key="papan-pengumuman"):
+        st.markdown(f'<div class="judul-panel-mini">{ikon_svg("pengumuman")} Papan Pengumuman</div>', unsafe_allow_html=True)
+        if data.empty:
+            st.caption("Belum ada pengumuman aktif.")
+            return
+        terbaru = data.iloc[-1]
+        tanggal = pd.to_datetime(terbaru["Tanggal"], errors="coerce")
+        tanggal_teks = f'<time>{tanggal:%d/%m/%Y · %H:%M} WIB</time>' if pd.notna(tanggal) else ""
+        st.markdown(f'<article class="pengumuman-utama">{tanggal_teks}<h3>{escape(str(terbaru["Judul"]))}</h3>'
+                    f'<p>{escape(str(terbaru["Isi"]))}</p></article>', unsafe_allow_html=True)
+        for item in data.iloc[-2::-1].itertuples(index=False):
+            with st.expander(str(item.Judul)):
+                st.text(str(item.Isi))
+
+
 def data_tren_kas(df, tanggal, hari, rupiah):
     periode = pd.date_range(end=tanggal, periods=hari)
     jenis = df["Jenis"]

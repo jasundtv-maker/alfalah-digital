@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 from html import escape
 from io import BytesIO
 from pathlib import Path
+from threading import Lock
 from PIL import Image
 import os
 import urllib.parse
@@ -17,7 +18,7 @@ import gspread
 from google.oauth2.service_account import Credentials
 from rupiah_input import input_rupiah
 from struktur_dkm import halaman_struktur_dkm
-from dashboard_alfalah import gaya_dasbor, ikon_svg, jam_dasbor, kartu_saldo, panel_salat, tampilkan_tren_kas
+from dashboard_alfalah import gaya_dasbor, ikon_svg, jam_dasbor, kartu_saldo, panel_salat, tampilkan_papan_pengumuman, tampilkan_tren_kas
 from jadwal_cianjur import pengaturan_salat, siapkan_waktu_dashboard, tampilkan_pengaturan_salat
 from waktu_salat import WIB, hijriah_perkiraan
 
@@ -271,26 +272,53 @@ def tampilkan_laporan_barzaji(pesan):
     st.link_button("Buka Grup Al-Barzaji", GRUP_AL_BARZAJI)
 
 
+SHEET_PENGUMUMAN = "Pengumuman Aplikasi"
+
+
+@st.cache_data(ttl=20, show_spinner=False)
+def baca_pengumuman_google():
+    sh, _ = koneksi_google_sheet_write()
+    if sh is None:
+        return []
+    try:
+        return sh.worksheet(SHEET_PENGUMUMAN).get_all_records(numericise_ignore=["all"])
+    except (gspread.WorksheetNotFound, gspread.exceptions.APIError, requests.RequestException):
+        return []
+
+
 def load_pengumuman():
+    online = pd.DataFrame(baca_pengumuman_google(), columns=KOLOM_PENGUMUMAN)
     if os.path.exists(PENGUMUMAN_FILE):
         try:
-            df = pd.read_csv(PENGUMAN_FILE)
-        except NameError:
-            df = pd.read_csv(PENGUMUMAN_FILE)
-        except Exception:
-            return pd.DataFrame(columns=KOLOM_PENGUMUMAN)
+            lama = pd.read_csv(PENGUMUMAN_FILE).reindex(columns=KOLOM_PENGUMUMAN)
+            online = pd.concat([lama, online], ignore_index=True)
+        except (OSError, pd.errors.ParserError, pd.errors.EmptyDataError):
+            pass
+    online["MasaAktifJam"] = pd.to_numeric(online["MasaAktifJam"], errors="coerce").fillna(24).astype(int)
+    return online.drop_duplicates().sort_values("Tanggal", kind="stable")
 
-        for k in KOLOM_PENGUMUMAN:
-            if k not in df.columns:
-                df[k] = 24 if k == "MasaAktifJam" else ""
 
-        df["MasaAktifJam"] = pd.to_numeric(df["MasaAktifJam"], errors="coerce").fillna(24).astype(int)
-        return df[KOLOM_PENGUMUMAN]
+@st.cache_resource
+def kunci_pengumuman():
+    return Lock()
 
-    return pd.DataFrame(columns=KOLOM_PENGUMUMAN)
 
-def save_pengumuman(df):
-    df.to_csv(PENGUMUMAN_FILE, index=False)
+def simpan_pengumuman(tanggal, judul, isi, masa_aktif):
+    sh, _ = koneksi_google_sheet_write()
+    if sh is None:
+        raise RuntimeError("Google Sheets belum terhubung.")
+    with kunci_pengumuman():
+        try:
+            ws = sh.worksheet(SHEET_PENGUMUMAN)
+        except gspread.WorksheetNotFound:
+            ws = sh.add_worksheet(title=SHEET_PENGUMUMAN, rows=100, cols=len(KOLOM_PENGUMUMAN))
+        judul_kolom = ws.row_values(1)
+        if judul_kolom and judul_kolom != KOLOM_PENGUMUMAN:
+            raise RuntimeError("Kolom penyimpanan pengumuman tidak sesuai.")
+        baris = [tanggal, judul, isi, masa_aktif]
+        ws.append_rows([baris] if judul_kolom else [KOLOM_PENGUMUMAN, baris], value_input_option="RAW")
+    baca_pengumuman_google.clear()
+
 
 def filter_pengumuman_aktif(df):
     """Tampilkan pengumuman yang belum kadaluarsa.
@@ -974,10 +1002,6 @@ if menu == "🏠 Dashboard":
             panel_salat(waktu_dashboard)
             with st.container(key="kontak-dkm"):
                 st.link_button("Hubungi pengurus DKM", wa_link("Assalamu'alaikum, saya ingin menghubungi pengurus DKM Masjid Jami Al-Falah."))
-            if not pengumuman_aktif_df.empty:
-                terbaru = pengumuman_aktif_df.iloc[-1]
-                with st.expander(f"📢 {terbaru['Judul']}"):
-                    st.text(terbaru["Isi"])
         with kanan:
             with st.container(border=True, key="panel-agenda"):
                 hari_ini = agenda["mulai"].date() == tanggal_wib
@@ -1000,8 +1024,7 @@ if menu == "🏠 Dashboard":
                 st.markdown(f'<div class="meta-agenda">{ikon_svg("jam")} {tanggal_agenda}</div>'
                             f'<div class="meta-agenda">{ikon_svg("orang")} {pengisi}</div>', unsafe_allow_html=True)
                 tampilkan_waktu_dashboard(agenda["target"], status == "berjalan")
-            with st.container(border=True, key="panel-tren"):
-                tampilkan_tren_kas(kas_df, tanggal_wib, rupiah)
+            tampilkan_papan_pengumuman(pengumuman_aktif_df)
     elif bagian == "Rincian Kas":
         pilihan = st.selectbox("Pilih kas", list(saldo_kas))
         masuk, keluar, _, data = saldo_kas[pilihan]
@@ -1013,6 +1036,9 @@ if menu == "🏠 Dashboard":
             if kolom in tampil:
                 tampil[kolom] = tampil[kolom].map(rupiah)
         st.dataframe(tampil, height=220, hide_index=True, use_container_width=True)
+        if pilihan == "Kas Masjid":
+            with st.container(border=True, key="panel-tren"):
+                tampilkan_tren_kas(kas_df, tanggal_wib, rupiah)
     elif bagian == "Pengajian":
         jadwal = []
         for agenda in daftar_agenda_terdekat():
@@ -1456,16 +1482,16 @@ elif menu == "📢 Pengumuman":
                 "30 Hari": 720,
                 "Permanen": 0,
             }
-            data = pd.DataFrame([{
-                "Tanggal": waktu_wib().strftime("%Y-%m-%d %H:%M:%S"),
-                "Judul": judul.strip(),
-                "Isi": isi.strip(),
-                "MasaAktifJam": masa_map.get(masa_label, 24),
-            }])
-            pengumuman_df = pd.concat([pengumuman_df, data], ignore_index=True)
-            save_pengumuman(pengumuman_df)
-            st.success("Pengumuman berhasil disimpan. Jika masa aktif habis, pengumuman otomatis hilang dari dashboard.")
-            st.cache_data.clear()
+            try:
+                simpan_pengumuman(
+                    waktu_wib().strftime("%Y-%m-%d %H:%M:%S"),
+                    judul.strip(), isi.strip(), masa_map[masa_label],
+                )
+            except Exception:
+                st.error("Pengumuman belum tersimpan di Google Sheets. Coba simpan lagi setelah koneksi tersedia.")
+            else:
+                pengumuman_df = load_pengumuman()
+                st.success("Pengumuman tersimpan dan tampil di Papan Pengumuman pada dashboard.")
 
     pengumuman_aktif_df = filter_pengumuman_aktif(pengumuman_df)
 
