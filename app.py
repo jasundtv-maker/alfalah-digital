@@ -972,9 +972,9 @@ st.markdown("""
 .judul-berjalan-rel { display: flex; width: max-content; animation: geser-judul 14s linear infinite; }
 .judul-berjalan-teks {
     flex: none; padding-inline-end: clamp(3rem,8vw,7rem); white-space: nowrap;
-    background: linear-gradient(100deg,#ffb7b7,#ffd783,#bdf8b0,#8eeeff,#d0b8ff,#ffb7b7) 0 50% / 240% 100%;
+    background: repeating-linear-gradient(90deg,#ff5d66 0%,#ff9c42 8%,#ffe64f 16%,#61ed79 24%,#49dcff 32%,#818dff 40%,#e481ff 46%,#ff5d66 50%) 0 50% / 200% 100%;
     -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 2px 3px #081b16); animation: warna-judul 7s linear infinite alternate;
+    filter: drop-shadow(0 2px 3px #081b16); animation: warna-judul 7s linear infinite;
 }
 .judul-berjalan:hover .judul-berjalan-rel,
 .judul-berjalan:hover .judul-berjalan-teks,
