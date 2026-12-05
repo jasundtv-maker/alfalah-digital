@@ -1081,11 +1081,11 @@ st.markdown("""
 .st-key-mode-alfalah [role="radiogroup"], .st-key-menu-alfalah [role="radiogroup"] { gap: .18rem; }
 .st-key-mode-alfalah label, .st-key-menu-alfalah label { padding: .22rem .38rem; border: 1px solid transparent; border-radius: 8px; }
 .st-key-mode-alfalah label:has(input:checked), .st-key-menu-alfalah label:has(input:checked) { background: #24504a; border-color: #b99a5b; }
-.banner-masjid { position: relative; isolation: isolate; overflow: hidden; padding: clamp(1rem,2.5vw,2rem); border-radius: 16px;
-    min-height: 140px; display: flex; flex-direction: column; justify-content: center;
+.banner-masjid { position: relative; isolation: isolate; overflow: hidden; padding: clamp(1rem,2vw,1.7rem); border-radius: 16px;
+    min-height: 126px; display: flex; flex-direction: column; justify-content: center;
     background: linear-gradient(110deg,#16423b 0%,#103530 60%,#16372f 100%); border: 1px solid #9a874e; }
 .banner-masjid::before { content: ""; position: absolute; z-index: -1; inset: 0; background:
-    linear-gradient(90deg,#153e39 3%,#123832 38%,#0d302a40 69%,#071e1930), var(--foto-masjid) right 48% / 62% auto no-repeat; }
+    linear-gradient(90deg,#153e39 3%,#123832 38%,#0d302a40 69%,#071e1930), var(--foto-masjid) right 34% / 62% auto no-repeat; }
 .banner-masjid h1 { padding: 0; margin: 0; color: #f5d99a; font: 700 clamp(1.45rem,3.3vw,2.8rem)/1.12 Georgia,serif; text-shadow: 0 2px 12px #081b16; }
 .banner-masjid p { margin: .5rem 0 0; color: #fff4df; font-size: .93rem; text-shadow: 0 1px 6px #051c18; }
 [class*="st-key-kartu-kas-"] [data-testid="stVerticalBlockBorderWrapper"],
@@ -1096,6 +1096,8 @@ st.markdown("""
 .st-key-kartu-kas-rajaban [data-testid="stMetricValue"] { color: #ffddaf; }
 [class*="st-key-kartu-kas-"] [data-testid="stMetricValue"] { font-size: clamp(1.25rem,2.15vw,2rem); }
 .st-key-panel-salat, .st-key-panel-agenda, .st-key-panel-tren { background: linear-gradient(145deg,#19443e,#102e2b); border-radius: 12px; }
+.st-key-panel-agenda[data-testid="stVerticalBlock"], .st-key-panel-agenda [data-testid="stVerticalBlock"],
+.st-key-panel-tren[data-testid="stVerticalBlock"], .st-key-panel-tren [data-testid="stVerticalBlock"] { gap: .45rem; }
 .st-key-panel-salat h4, .st-key-panel-agenda h4 { color: #f7db9a; }
 .st-key-bagian-alfalah label { border: 1px solid #51776b; background:#133833; border-radius: 999px; padding: .26rem .65rem; margin: 0 .2rem .25rem 0; }
 .st-key-bagian-alfalah label:has(input:checked) { border-color: #ebc978; background: #42604a; }
@@ -1189,7 +1191,7 @@ if menu == "🏠 Dashboard":
                 if kas_df.empty:
                     st.info("Belum ada data kas masjid.")
                 else:
-                    st.line_chart(tren_saldo_kas(kas_df, tanggal_wib), height=120, color="#EBC978")
+                    st.line_chart(tren_saldo_kas(kas_df, tanggal_wib), height=108, color="#EBC978")
     elif bagian == "Rincian Kas":
         pilihan = st.selectbox("Pilih kas", list(saldo_kas))
         masuk, keluar, _, data = saldo_kas[pilihan]
