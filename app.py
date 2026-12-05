@@ -953,6 +953,7 @@ def tampilkan_waktu_dashboard(target, sedang_berjalan):
 
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Rakkas&display=swap');
 [data-testid="stAppViewContainer"] { background: radial-gradient(ellipse at 75% 0%, #184440 0%, #082321 52%, #061c1b 100%); }
 [data-testid="stHeader"] { background: #082321d9; }
 [data-testid="stSidebar"] { background: linear-gradient(160deg, #17413c, #0b2927 55%, #103330); border-right: 1px solid #48776a; }
@@ -967,7 +968,7 @@ st.markdown("""
     background: linear-gradient(110deg,#16423b 0%,#103530 60%,#16372f 100%); border: 1px solid #9a874e; }
 .banner-masjid::before { content: ""; position: absolute; z-index: -1; inset: 0; background:
     linear-gradient(90deg,#153e39 3%,#123832 38%,#0d302a40 69%,#071e1930), var(--foto-masjid) right 34% / 62% auto no-repeat; }
-.banner-masjid h1 { padding: 0; margin: 0; color: #f5d99a; font: 700 clamp(1.45rem,3.3vw,2.8rem)/1.18 Georgia,serif; }
+.banner-masjid h1 { padding: 0; margin: 0; color: #f5d99a; font: 400 clamp(1.65rem,3.6vw,3rem)/1.18 Rakkas,Georgia,serif; }
 .judul-berjalan { width: min(100%, 44rem); overflow: hidden; }
 .judul-berjalan-rel { display: flex; width: max-content; animation: geser-judul 14s linear infinite; }
 .judul-berjalan-teks {
