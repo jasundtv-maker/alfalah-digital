@@ -1,4 +1,4 @@
-name: Al-Falah Digital V21 Auto
+name: Pengingat Pengajian Telegram Admin
 
 on:
   schedule:
@@ -21,25 +21,25 @@ jobs:
 
       - run: pip install requests gspread google-auth
 
-      - name: Kirim WhatsApp Otomatis
+      - name: Kirim Pengingat ke Telegram Admin
         env:
-          FONNTE_TOKEN: ${{ secrets.FONNTE_TOKEN }}
           GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '8951538688' }}
 
         run: |
           DAY=$(date -u +%u)
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            REMINDER_MODE=pengajian_laki python reminder_wa.py
+            REMINDER_MODE=pengajian_laki python reminder.py
 
           elif [ "$DAY" = "7" ]; then
-            REMINDER_MODE=pengajian_senin python reminder_wa.py
+            REMINDER_MODE=pengajian_senin python reminder.py
 
           elif [ "$DAY" = "1" ]; then
-            REMINDER_MODE=pengajian_salasaan python reminder_wa.py
+            REMINDER_MODE=pengajian_salasaan python reminder.py
 
           elif [ "$DAY" = "2" ]; then
-            REMINDER_MODE=pengajian_laki python reminder_wa.py
+            REMINDER_MODE=pengajian_laki python reminder.py
 
           fi

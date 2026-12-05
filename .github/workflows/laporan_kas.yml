@@ -1,9 +1,9 @@
-name: Kirim Laporan Kas Bulanan
+name: Kirim Laporan Kas Bulanan ke Telegram
 
 on:
   schedule:
     # Tanggal 1 setiap bulan, jam 08:00 WIB (01:00 UTC)
-    - cron: "0 1 1 * *" 
+    - cron: "0 1 1 * *"
   workflow_dispatch:
 
 jobs:
@@ -17,7 +17,6 @@ jobs:
       - run: pip install requests gspread google-auth
       - name: Kirim Laporan Bulanan
         env:
-          FONNTE_TOKEN: ${{ secrets.FONNTE_TOKEN }}
           GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

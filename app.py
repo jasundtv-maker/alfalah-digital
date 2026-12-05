@@ -167,22 +167,12 @@ def hitung_kas_terpisah(df):
     return masuk, keluar, masuk - keluar
 
 
-def filter_bulan_kas_terpisah(df, bulan):
-    if df is None or df.empty:
-        return pd.DataFrame(columns=KOLOM_KAS_TERPISAH)
-    temp = df.copy()
-    temp["Tanggal"] = pd.to_datetime(temp["Tanggal"], errors="coerce")
-    return temp[temp["Tanggal"].dt.strftime("%Y-%m") == bulan].copy()
-
-
-def buat_ringkasan_masjid(df, bulan):
-    temp = df.copy()
-    temp["Tanggal"] = pd.to_datetime(temp["Tanggal"], errors="coerce")
-    if bulan:
-        temp = temp[temp["Tanggal"].dt.strftime("%Y-%m") == bulan]
-    masuk = temp[temp["Jenis"] == "Pemasukan"]["Jumlah"].sum() if not temp.empty else 0
-    keluar = temp[temp["Jenis"] == "Pengeluaran"]["Jumlah"].sum() if not temp.empty else 0
-    return masuk, keluar, masuk - keluar
+def baca_tanggal_kas(series):
+    return series.map(
+        lambda nilai: pd.to_datetime(nilai, unit="D", origin="1899-12-30")
+        if isinstance(nilai, (int, float))
+        else pd.to_datetime(nilai, errors="coerce")
+    )
 
 
 def ringkasan_notifikasi_kas(df, tanggal):
@@ -191,11 +181,7 @@ def ringkasan_notifikasi_kas(df, tanggal):
     bulan_lalu = awal_bulan - pd.Timedelta(days=1)
 
     transaksi = df[df["Jenis"].isin(["Pemasukan", "Pengeluaran"])]
-    tanggal_transaksi = transaksi["Tanggal"].map(
-        lambda nilai: pd.to_datetime(nilai, unit="D", origin="1899-12-30")
-        if isinstance(nilai, (int, float))
-        else pd.to_datetime(nilai, errors="coerce")
-    )
+    tanggal_transaksi = baca_tanggal_kas(transaksi["Tanggal"])
     jumlah = pd.to_numeric(transaksi["Jumlah"], errors="coerce")
     if tanggal_transaksi.isna().any() or jumlah.isna().any():
         raise ValueError("Ada transaksi dengan tanggal atau jumlah yang tidak valid.")
@@ -235,52 +221,67 @@ def ringkasan_notifikasi_kas(df, tanggal):
     return "\n".join(baris)
 
 
-def buat_teks_laporan_3_kas(kas_masjid_df, kas_madrasah_df, kas_rajaban_df, bulan):
-    """Satu pesan WA berisi 3 laporan: Kas Masjid, Kas Madrasah, dan Rajaban."""
-    masuk_masjid, keluar_masjid, saldo_masjid = buat_ringkasan_masjid(kas_masjid_df, bulan)
+def saldo_kas_sampai_akhir_bulan(sh, nama_sheet, awal_bulan_berikutnya):
+    ws = sh.worksheet(nama_sheet)
+    catatan = ws.get_all_records(value_render_option="UNFORMATTED_VALUE")
+    if not catatan:
+        return 0
 
-    madrasah_bulan = filter_bulan_kas_terpisah(kas_madrasah_df, bulan)
-    masuk_madrasah, keluar_madrasah, saldo_madrasah = hitung_kas_terpisah(madrasah_bulan)
+    data = pd.DataFrame(catatan)
+    if nama_sheet == "Kas Masjid":
+        data = data[data["Jenis"].isin(["Pemasukan", "Pengeluaran"])]
+        jumlah = pd.to_numeric(data["Jumlah"], errors="raise")
+        perubahan = jumlah.where(data["Jenis"].eq("Pemasukan"), -jumlah)
+    else:
+        masuk = pd.to_numeric(data["Masuk"].replace("", 0), errors="raise")
+        keluar = pd.to_numeric(data["Keluar"].replace("", 0), errors="raise")
+        perubahan = masuk - keluar
 
-    rajaban_bulan = filter_bulan_kas_terpisah(kas_rajaban_df, bulan)
-    masuk_rajaban, keluar_rajaban, saldo_rajaban = hitung_kas_terpisah(rajaban_bulan)
+    tanggal = baca_tanggal_kas(data["Tanggal"])
+    if tanggal.isna().any():
+        raise ValueError(f"Ada tanggal transaksi yang tidak valid di {nama_sheet}.")
+    return perubahan[tanggal < awal_bulan_berikutnya].sum()
 
-    periode = bulan if bulan else "Semua Periode"
-    return f"""🕌 LAPORAN KEUANGAN BULANAN
-MASJID JAMI AL-FALAH
-Kp. Caringin RT 005 / RW 005
 
-📅 Periode: {periode}
+def buat_laporan_bulanan_barzaji(sh, tanggal_transaksi):
+    awal_bulan_berikutnya = pd.Timestamp(tanggal_transaksi).normalize() + pd.offsets.MonthBegin(1)
+    akhir_bulan = awal_bulan_berikutnya - pd.Timedelta(days=1)
+    saldo_masjid, saldo_madrasah, saldo_rajaban = (
+        saldo_kas_sampai_akhir_bulan(sh, nama, awal_bulan_berikutnya)
+        for nama in ("Kas Masjid", "Kas Madrasah", "Kas Rajaban")
+    )
+    tanggal_laporan = format_tanggal(akhir_bulan.date()).split(", ", 1)[1]
+    return f"""📊 *LAPORAN KAS BULANAN*
+🕌 *MASJID JAMI AL-FALAH*
 
-═══════════════════════
-🟢 KAS MASJID
-═══════════════════════
-Pemasukan   : {rupiah(masuk_masjid)}
-Pengeluaran : {rupiah(keluar_masjid)}
-Saldo Akhir : {rupiah(saldo_masjid)}
+Assalamu'alaikum Warahmatullahi Wabarakatuh.
 
-═══════════════════════
-🔵 KAS MADRASAH
-═══════════════════════
-Pemasukan   : {rupiah(masuk_madrasah)}
-Pengeluaran : {rupiah(keluar_madrasah)}
-Saldo Akhir : {rupiah(saldo_madrasah)}
+Alhamdulillah, berikut kami sampaikan laporan kas Masjid Jami Al-Falah per tanggal {tanggal_laporan}.
 
-═══════════════════════
-🟠 IURAN PHBI RAJABAN
-═══════════════════════
-Pemasukan   : {rupiah(masuk_rajaban)}
-Pengeluaran : {rupiah(keluar_rajaban)}
-Saldo Akhir : {rupiah(saldo_rajaban)}
+💰 *Kas Masjid*
+{rupiah(saldo_masjid)}
 
-🌐 Detail laporan bisa dilihat di aplikasi:
+🎓 *Kas Madrasah*
+{rupiah(saldo_madrasah)}
+
+🏮 *Kas Rajaban*
+{rupiah(saldo_rajaban)}
+
+🙏 Kami mengucapkan terima kasih kepada seluruh jamaah, masyarakat, para donatur, pengurus DKM, serta semua pihak yang telah berpartisipasi dalam memakmurkan Masjid Jami Al-Falah.
+
+Semoga setiap infak, sedekah, tenaga, dan dukungan yang diberikan menjadi amal jariyah yang terus mengalir pahalanya serta mendapat balasan terbaik dari Allah SWT.
+
+🌐 Informasi lengkap:
 {LINK_APP}
 
-Terima kasih atas kepercayaan dan dukungan seluruh jamaah.
-Semoga setiap rupiah yang diinfaqkan menjadi amal jariyah yang terus mengalir pahalanya.
+Wassalamu'alaikum Warahmatullahi Wabarakatuh."""
 
-Wassalamu'alaikum Warahmatullahi Wabarakatuh.
-🕌 DKM Masjid Jami AL-FALAH"""
+
+def tampilkan_laporan_barzaji(pesan):
+    st.subheader("Laporan WhatsApp untuk Grup Al-Barzaji")
+    st.caption("Salin pesan berikut, buka grup, lalu tempel dan kirim dari akun WhatsApp Akang.")
+    st.code(pesan, language=None, wrap_lines=True)
+    st.link_button("Buka Grup Al-Barzaji", GRUP_AL_BARZAJI)
 
 
 def load_pengumuman():
@@ -639,35 +640,6 @@ def ambil_secret(nama, default=""):
     except Exception:
         return os.getenv(nama, default)
 
-def kirim_fonnte(nomor, pesan):
-    token = ambil_secret("FONNTE_TOKEN", "") or ambil_secret("FONTE_TOKEN", "")
-    if not token:
-        return False, "FONNTE_TOKEN belum diisi di Streamlit Secrets"
-
-    nomor = normalisasi_wa(nomor)
-    try:
-        res = requests.post(
-            "https://api.fonnte.com/send",
-            headers={"Authorization": token},
-            data={
-                "target": nomor,
-                "message": pesan,
-                "countryCode": "62",
-            },
-            timeout=30,
-        )
-        try:
-            hasil = res.json()
-        except Exception:
-            hasil = {"raw": res.text}
-
-        if res.status_code == 200:
-            return True, str(hasil)
-        return False, f"HTTP {res.status_code}: {hasil}"
-    except Exception as e:
-        return False, str(e)
-
-
 def ambil_service_account_info():
     """Ambil data Service Account dari Streamlit Secrets.
     Mendukung 3 format:
@@ -732,27 +704,6 @@ def koneksi_google_sheet_write():
         return None, str(e)
 
 
-def simpan_log_wa(nama, nowa, jenis_pesan, status, keterangan):
-    try:
-        sh, info = koneksi_google_sheet_write()
-        if sh is None:
-            return False, info
-
-        ws = sh.worksheet("Log WA")
-        waktu = waktu_wib().strftime("%Y-%m-%d %H:%M:%S")
-        ws.append_row([
-            waktu,
-            str(nama),
-            str(nowa),
-            str(jenis_pesan),
-            str(status),
-            str(keterangan)[:500],
-        ], value_input_option="USER_ENTERED")
-        return True, "Log tersimpan"
-    except Exception as e:
-        return False, str(e)
-
-
 def baca_log_wa():
     try:
         sh, info = koneksi_google_sheet_write()
@@ -766,77 +717,6 @@ def baca_log_wa():
 
 
 
-
-def target_jamaah_wa_umum():
-    """Target laporan transparansi: semua jamaah aktif Ya. Data Khusus tidak ikut broadcast umum."""
-    df = load_jamaah()
-    if df.empty:
-        return df
-    df = df.copy()
-    df["Aktif"] = df["Aktif"].astype(str).str.strip()
-    df["Nama"] = df["Nama"].astype(str).str.strip()
-    return df[(df["Aktif"].str.lower() == "ya") & (~df["Nama"].str.lower().str.contains("aang deden", na=False))].copy()
-
-
-def buat_teks_laporan_kas_bulanan(df, bulan=None, judul="LAPORAN KAS MASJID"):
-    """Membuat teks laporan kas singkat untuk WhatsApp."""
-    if df.empty:
-        return "Belum ada data kas."
-
-    temp = df.copy()
-    temp["Tanggal"] = pd.to_datetime(temp["Tanggal"], errors="coerce")
-    temp["Jumlah"] = pd.to_numeric(temp["Jumlah"], errors="coerce").fillna(0)
-
-    if bulan:
-        temp = temp[temp["Tanggal"].dt.strftime("%Y-%m") == bulan]
-
-    if temp.empty:
-        return f"{judul}\n\nBelum ada transaksi untuk periode ini."
-
-    pemasukan = temp[temp["Jenis"] == "Pemasukan"]["Jumlah"].sum()
-    pengeluaran = temp[temp["Jenis"] == "Pengeluaran"]["Jumlah"].sum()
-    saldo = pemasukan - pengeluaran
-
-    rincian_kategori = temp.groupby(["Jenis", "Kategori"], dropna=False)["Jumlah"].sum().reset_index()
-    baris = []
-    for _, r in rincian_kategori.iterrows():
-        baris.append(f"- {r['Jenis']} | {r['Kategori']}: {rupiah(r['Jumlah'])}")
-
-    periode = bulan if bulan else "Semua Periode"
-    teks = f"""🕌 {judul}\nMasjid Jami AL-FALAH Kp. Caringin\n\nPeriode: {periode}\n\n⬆️ Total Pemasukan: {rupiah(pemasukan)}\n⬇️ Total Pengeluaran: {rupiah(pengeluaran)}\n💰 Saldo Periode: {rupiah(saldo)}\n\nRincian:\n""" + "\n".join(baris[:20])
-
-    teks += f"""\n\n🌐 Laporan lengkap bisa dilihat di aplikasi:\n{LINK_APP}\n\nJazakumullahu khairan.\n🕌 DKM Masjid Jami AL-FALAH"""
-    return teks
-
-
-def kirim_broadcast_wa_ke_jamaah(pesan, jenis_pesan="Laporan Transparansi"):
-    """Kirim WA ke jamaah aktif dan simpan Log WA."""
-    target = target_jamaah_wa_umum()
-    if target.empty:
-        st.warning("Target jamaah aktif kosong.")
-        return 0, 0, []
-
-    progress = st.progress(0)
-    sukses = 0
-    gagal = 0
-    log_hasil = []
-
-    for i, (_, row) in enumerate(target.iterrows(), start=1):
-        nama = row.get("Nama", "")
-        nowa = row.get("NoWA", "")
-        ok, info = kirim_fonnte(nowa, pesan)
-        status = "Terkirim" if ok else "Gagal"
-        if ok:
-            sukses += 1
-        else:
-            gagal += 1
-        simpan_log_wa(nama, nowa, jenis_pesan, status, str(info)[:300])
-        log_hasil.append({"Nama": nama, "NoWA": nowa, "Status": status, "Keterangan": str(info)[:160]})
-        progress.progress(i / len(target))
-
-    ringkasan = f"🕌 AL-FALAH DIGITAL V20\n\n{jenis_pesan} selesai dikirim.\nTarget: {len(target)}\n✅ Berhasil: {sukses}\n❌ Gagal: {gagal}"
-    kirim_telegram(ringkasan)
-    return sukses, gagal, log_hasil
 
 def tanggal_berikutnya(target_weekday):
     hari_ini = date.today()
@@ -1267,6 +1147,7 @@ elif menu == "📦 Input Kotak Amal":
     st.subheader("📦 Input Kotak Amal Admin")
     st.caption("Bisa untuk kotak amal masjid biasa atau kotak amal Senenan madrasah.")
     st.caption("Saat input tanggal 1–2, tanggal buka bawaan adalah hari terakhir bulan lalu. Sesuaikan dengan tanggal buka kotak.")
+    tempat_draf = st.container()
 
     with st.form("form_kotak_v18_1"):
         c1, c2 = st.columns(2)
@@ -1275,7 +1156,6 @@ elif menu == "📦 Input Kotak Amal":
         jumlah = input_rupiah("Jumlah Kotak Amal", key="jumlah_kotak_amal")
         keterangan = st.text_input("Keterangan", value="Kotak amal masjid" if kategori_kotak == "Kotak Amal" else "Kotak amal Senenan madrasah")
         petugas = st.text_input("Petugas Penghitung", value="Aceng Abdul Roup")
-        kirim_wa = st.checkbox("Setelah disimpan, kirim laporan singkat ke WA jamaah", value=False)
         simpan = st.form_submit_button("💾 Simpan Kotak Amal")
 
     if simpan:
@@ -1295,17 +1175,27 @@ elif menu == "📦 Input Kotak Amal":
                 status_notifikasi = kirim_notifikasi_pemasukan_kas(ws, tanggal, pesan_admin)
                 st.success(f"{kategori_kotak} berhasil disimpan ke Google Sheet!")
                 
-                if kirim_wa:
-                    pesan_wa = f"🕌 LAPORAN TRANSPARANSI {kategori_kotak.upper()}\nMasjid Jami AL-FALAH Kp. Caringin\n\nTanggal: {format_tanggal(tanggal)}\nJumlah: {rupiah(jumlah)}\nPetugas: {petugas}\nKeterangan: {keterangan}\n\n🌐 Laporan lengkap bisa dilihat di aplikasi:\n{LINK_APP}\n\nJazakumullahu khairan.\n🕌 DKM Masjid Jami AL-FALAH"
-                    sukses, gagal, log_hasil = kirim_broadcast_wa_ke_jamaah(pesan_wa, f"Laporan {kategori_kotak}")
-                    st.info(f"Laporan WA selesai. Berhasil: {sukses} | Gagal: {gagal}")
-                
+                st.session_state.pop("laporan_barzaji_kotak", None)
+                st.session_state.pop("laporan_barzaji_kotak_gagal", None)
+                if kategori_kotak == "Kotak Amal":
+                    try:
+                        st.session_state["laporan_barzaji_kotak"] = buat_laporan_bulanan_barzaji(sh, tanggal)
+                    except Exception:
+                        st.session_state["laporan_barzaji_kotak_gagal"] = True
+
                 st.cache_data.clear()
                 tampilkan_status_notifikasi_kas(*status_notifikasi)
             else:
                 st.error(f"Gagal koneksi ke Sheet: {info}")
         except Exception as e:
             st.error(f"Error menyimpan: {str(e)}")
+
+    with tempat_draf:
+        if st.session_state.get("laporan_barzaji_kotak"):
+            tampilkan_laporan_barzaji(st.session_state["laporan_barzaji_kotak"])
+        elif st.session_state.get("laporan_barzaji_kotak_gagal"):
+            st.warning("Kas sudah tersimpan. Coba buat ulang laporan WhatsApp dari menu Laporan Kas.")
+
 elif menu == "🏫 Kas Madrasah":
     st.subheader("🏫 Kas Madrasah")
     st.caption("Input khusus kas madrasah: kotak amal Senenan, donatur madrasah, dan pengeluaran madrasah.")
@@ -1317,7 +1207,6 @@ elif menu == "🏫 Kas Madrasah":
         jumlah = input_rupiah("Jumlah", key="jumlah_kas_madrasah")
         keterangan = st.text_input("Keterangan", value="Kotak Amal Senenan" if jenis == "Pemasukan" else "Pengeluaran Madrasah")
         petugas = st.text_input("Petugas", value="Aceng Abdul Roup", key="petugas_kas_madrasah")
-        kirim_wa = st.checkbox("Kirim laporan transaksi ini ke WA jamaah", value=False, key="wa_kas_madrasah")
         simpan = st.form_submit_button("💾 Simpan Kas Madrasah")
 
     if simpan:
@@ -1330,24 +1219,6 @@ elif menu == "🏫 Kas Madrasah":
         if ok:
             st.success(info)
             kirim_telegram(f"🏫 KAS MADRASAH\n\nJenis: {jenis}\nTanggal: {tanggal}\nJumlah: {rupiah(jumlah)}\nPetugas: {petugas}\nKeterangan: {keterangan}")
-            if kirim_wa:
-                pesan_wa = f"""🏫 LAPORAN KAS MADRASAH
-Masjid Jami AL-FALAH Kp. Caringin
-
-Jenis: {jenis}
-Tanggal: {format_tanggal(tanggal)}
-Jumlah: {rupiah(jumlah)}
-Petugas: {petugas}
-Keterangan: {keterangan}
-
-🌐 Detail laporan:
-{LINK_APP}
-
-Jazakumullahu khairan.
-🕌 DKM Masjid Jami AL-FALAH"""
-                sukses, gagal, log_hasil = kirim_broadcast_wa_ke_jamaah(pesan_wa, "Laporan Kas Madrasah")
-                st.info(f"Laporan WA selesai. Berhasil: {sukses} | Gagal: {gagal}")
-                st.dataframe(pd.DataFrame(log_hasil), use_container_width=True)
             st.cache_data.clear()
             st.rerun()
         else:
@@ -1380,7 +1251,6 @@ elif menu == "🎉 Kas Rajaban":
         jumlah = input_rupiah("Jumlah", key="jumlah_kas_rajaban")
         keterangan = st.text_input("Keterangan", value="Iuran PHBI Rajaban" if jenis == "Pemasukan" else "Pengeluaran PHBI Rajaban")
         petugas = st.text_input("Petugas", value="Aceng Abdul Roup", key="petugas_kas_rajaban")
-        kirim_wa = st.checkbox("Kirim laporan transaksi ini ke WA jamaah", value=False, key="wa_kas_rajaban")
         simpan = st.form_submit_button("💾 Simpan Kas Rajaban")
 
     if simpan:
@@ -1393,24 +1263,6 @@ elif menu == "🎉 Kas Rajaban":
         if ok:
             st.success(info)
             kirim_telegram(f"🎉 KAS RAJABAN / PHBI\n\nJenis: {jenis}\nTanggal: {tanggal}\nJumlah: {rupiah(jumlah)}\nPetugas: {petugas}\nKeterangan: {keterangan}")
-            if kirim_wa:
-                pesan_wa = f"""🎉 LAPORAN IURAN PHBI RAJABAN
-Masjid Jami AL-FALAH Kp. Caringin
-
-Jenis: {jenis}
-Tanggal: {format_tanggal(tanggal)}
-Jumlah: {rupiah(jumlah)}
-Petugas: {petugas}
-Keterangan: {keterangan}
-
-🌐 Detail laporan:
-{LINK_APP}
-
-Jazakumullahu khairan.
-🕌 DKM Masjid Jami AL-FALAH"""
-                sukses, gagal, log_hasil = kirim_broadcast_wa_ke_jamaah(pesan_wa, "Laporan Kas Rajaban")
-                st.info(f"Laporan WA selesai. Berhasil: {sukses} | Gagal: {gagal}")
-                st.dataframe(pd.DataFrame(log_hasil), use_container_width=True)
             st.cache_data.clear()
             st.rerun()
         else:
@@ -1473,27 +1325,18 @@ elif menu == "📊 Laporan Kas":
         st.download_button("⬇️ Download Laporan CSV", csv, f"laporan_kas_{bulan}.csv", "text/csv")
 
         st.divider()
-        st.markdown("### 📤 Kirim Laporan Kas Bulanan ke WA Jamaah")
-        teks_laporan_kas = buat_teks_laporan_kas_bulanan(kas_df, bulan, "LAPORAN KAS MASJID")
-        with st.expander("👁️ Preview Pesan WA"):
-            st.code(teks_laporan_kas)
-        if st.button("📤 Kirim Laporan Kas Bulanan ke WA Jamaah", use_container_width=True):
-            sukses, gagal, log_hasil = kirim_broadcast_wa_ke_jamaah(teks_laporan_kas, "Laporan Bulanan Kas Masjid")
-            st.success(f"Laporan WA terkirim. Berhasil: {sukses} | Gagal: {gagal}")
-            st.dataframe(pd.DataFrame(log_hasil), use_container_width=True)
-
-        st.divider()
-        st.markdown("### 📤 Kirim 1 Pesan Berisi 3 Laporan Kas")
-        st.caption("Pesan ini menggabungkan Kas Masjid, Kas Madrasah, dan Iuran Rajaban dalam satu WhatsApp agar jamaah tidak menerima banyak pesan.")
-        kas_madrasah_online = load_kas_sheet_terpisah("Kas Madrasah")
-        kas_rajaban_online = load_kas_sheet_terpisah("Kas Rajaban")
-        teks_3_laporan = buat_teks_laporan_3_kas(kas_df, kas_madrasah_online, kas_rajaban_online, bulan)
-        with st.expander("👁️ Preview 1 Pesan WA - 3 Laporan"):
-            st.code(teks_3_laporan)
-        if st.button("📤 Kirim 3 Laporan Kas Dalam 1 Pesan WA", use_container_width=True):
-            sukses, gagal, log_hasil = kirim_broadcast_wa_ke_jamaah(teks_3_laporan, "Laporan Bulanan 3 Kas")
-            st.success(f"Laporan gabungan terkirim. Berhasil: {sukses} | Gagal: {gagal}")
-            st.dataframe(pd.DataFrame(log_hasil), use_container_width=True)
+        if st.button("Siapkan laporan WhatsApp bulanan"):
+            sh, _ = koneksi_google_sheet_write()
+            try:
+                if sh is None:
+                    raise RuntimeError("Google Sheet belum tersedia.")
+                st.session_state["laporan_barzaji_manual"] = (bulan, buat_laporan_bulanan_barzaji(sh, pd.Timestamp(bulan)))
+            except Exception:
+                st.session_state.pop("laporan_barzaji_manual", None)
+                st.error("Laporan WhatsApp belum bisa dibuat dari Google Sheet.")
+        bulan_draf, teks_draf = st.session_state.get("laporan_barzaji_manual", (None, None))
+        if bulan_draf == bulan:
+            tampilkan_laporan_barzaji(teks_draf)
 
 
 elif menu == "👥 Data Jamaah":
@@ -1585,48 +1428,6 @@ Pesan sudah tersedia di menu WA Jamaah."""
         else:
             st.warning("Telegram belum terkirim. Cek TELEGRAM_BOT_TOKEN di Secrets.")
 
-    st.markdown("### 🚀 Kirim WA Otomatis Fonnte")
-    st.warning("Pastikan pesan sudah benar. Setelah tombol diklik, pesan akan langsung dikirim ke seluruh target melalui Fonnte.")
-    konfirmasi = st.checkbox("Saya sudah cek pesan dan siap mengirim ke semua target")
-
-    if st.button("🚀 Kirim WhatsApp Otomatis ke Semua Target", disabled=not konfirmasi, use_container_width=True):
-        if target.empty:
-            st.error("Target kosong. Tidak ada pesan yang dikirim.")
-        else:
-            progress = st.progress(0)
-            sukses = 0
-            gagal = 0
-            log_hasil = []
-
-            for i, (_, row) in enumerate(target.iterrows(), start=1):
-                nama_jamaah = row["Nama"]
-                nomor_jamaah = row["NoWA"]
-
-                ok, info = kirim_fonnte(nomor_jamaah, pesan)
-                status = "Terkirim" if ok else "Gagal"
-
-                if ok:
-                    sukses += 1
-                else:
-                    gagal += 1
-
-                ket = str(info)[:180]
-                log_ok, log_info = simpan_log_wa(nama_jamaah, nomor_jamaah, jenis_info, status, ket)
-
-                log_hasil.append({
-                    "Nama": nama_jamaah,
-                    "NoWA": nomor_jamaah,
-                    "Status": status,
-                    "Keterangan": ket,
-                    "Log WA": "Tersimpan" if log_ok else f"Gagal: {log_info}"
-                })
-
-                progress.progress(i / len(target))
-
-            st.success(f"Selesai. Berhasil: {sukses} | Gagal: {gagal}")
-            st.dataframe(pd.DataFrame(log_hasil), use_container_width=True)
-            kirim_telegram(f"🕌 AL-FALAH DIGITAL V20\n\nWA Otomatis selesai.\nJenis: {jenis_info}\nTarget: {target_label}\nBerhasil: {sukses}\nGagal: {gagal}")
-
     st.markdown("### Daftar Target")
     st.dataframe(target[["Nama", "JenisKelamin", "NoWA", "Aktif"]], use_container_width=True)
 
@@ -1637,8 +1438,7 @@ Pesan sudah tersedia di menu WA Jamaah."""
     else:
         st.dataframe(log_df.tail(30), use_container_width=True)
 
-    st.markdown("### Tombol Manual Cadangan")
-    st.caption("Jika gateway sedang bermasalah, tombol manual ini masih bisa dipakai satu per satu.")
+    st.markdown("### Bagikan secara manual")
     for _, row in target.iterrows():
         st.link_button(f"📱 Manual ke {row['Nama']}", wa_nomor_link(row["NoWA"], pesan), use_container_width=True)
 
@@ -1753,7 +1553,7 @@ elif menu == "📢 Pengumuman":
         st.dataframe(pengumuman_df.tail(50), use_container_width=True)
 
 elif menu == "📲 Share WhatsApp":
-    st.subheader("📲 V18 Smart Broadcast WhatsApp")
+    st.subheader("📲 Share WhatsApp")
 
     if mode != "🔐 Admin":
         st.info("Menu ini untuk membagikan informasi masjid secara manual.")
@@ -1772,10 +1572,7 @@ Jazakumullahu khairan.""", height=220)
         st.markdown(f"[📤 Bagikan ke WhatsApp]({wa_link(teks)})")
         st.code(teks)
     else:
-        st.caption("Kirim pengumuman otomatis via Fonnte, simpan Log WA, dan kirim ringkasan ke Telegram Admin.")
-
-        jamaah_df = load_jamaah()
-        log_df = baca_log_wa()
+        st.caption("Siapkan pesan lalu pilih penerimanya sendiri di WhatsApp.")
 
         jenis_broadcast = st.selectbox(
             "Jenis Pesan",
@@ -1847,118 +1644,12 @@ Jazakumullahu khairan.
         st.markdown("### ✍️ Preview dan Edit Pesan")
         pesan_final = st.text_area("Pesan yang akan dikirim", value=isi_default, height=320)
 
-        st.markdown("### 🎯 Target Penerima")
-        target_mode = st.radio(
-            "Pilih Target",
-            ["Tes ke nomor admin saja", "Semua jamaah aktif", "Pengurus", "Perempuan aktif", "Laki-laki aktif", "Nomor tertentu"],
-            horizontal=False
-        )
+        st.link_button("📤 Bagikan ke WhatsApp", wa_link(pesan_final), disabled=not pesan_final.strip())
+        st.link_button("Buka Grup Al-Barzaji", GRUP_AL_BARZAJI)
 
-        if target_mode == "Tes ke nomor admin saja":
-            nomor_test = ambil_secret("FONNTE_DEVICE_ID", "6281395440454")
-            nomor_test = st.text_input("Nomor Test", value=nomor_test)
-            target = pd.DataFrame([["Admin/Test", "-", normalisasi_wa(nomor_test), "Ya", "Test"]], columns=KOLOM_JAMAAH)
-            target_label = "Tes ke nomor admin saja"
-
-        elif target_mode == "Semua jamaah aktif":
-            target = jamaah_df[jamaah_df["Aktif"].astype(str).str.lower().isin(["ya", "khusus"])].copy()
-            target_label = "Semua jamaah aktif"
-
-        elif target_mode == "Pengurus":
-            target = jamaah_df[jamaah_df["Catatan"].astype(str).str.lower().str.contains("pengurus", na=False)].copy()
-            target_label = "Pengurus"
-
-        elif target_mode == "Perempuan aktif":
-            target = jamaah_df[(jamaah_df["JenisKelamin"] == "Perempuan") & (jamaah_df["Aktif"].astype(str).str.lower().eq("ya"))].copy()
-            target_label = "Jamaah perempuan aktif"
-
-        elif target_mode == "Laki-laki aktif":
-            target = jamaah_df[(jamaah_df["JenisKelamin"] == "Laki-laki") & (jamaah_df["Aktif"].astype(str).str.lower().eq("ya"))].copy()
-            target_label = "Jamaah laki-laki aktif"
-
-        else:
-            nama_manual = st.text_input("Nama Penerima", value="Test Manual")
-            nomor_manual = st.text_input("Nomor WhatsApp", value="6281395440454")
-            target = pd.DataFrame([[nama_manual, "-", normalisasi_wa(nomor_manual), "Ya", "Manual"]], columns=KOLOM_JAMAAH)
-            target_label = "Nomor tertentu"
-
-        target = target.copy()
-        if not target.empty:
-            target["NoWA"] = target["NoWA"].astype(str).apply(normalisasi_wa)
-            target = target[target["NoWA"] != ""].drop_duplicates(subset=["NoWA"])
-
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Target", target_label)
-        c2.metric("Jumlah Penerima", len(target))
-        c3.metric("Log WA", len(log_df) if not log_df.empty else 0)
-
-        with st.expander("👀 Lihat daftar target", expanded=True):
-            if target.empty:
-                st.warning("Target kosong.")
+        with st.expander("Riwayat Log WA"):
+            log_df = baca_log_wa()
+            if log_df.empty:
+                st.info("Belum ada riwayat Log WA.")
             else:
-                st.dataframe(target[["Nama", "JenisKelamin", "NoWA", "Aktif", "Catatan"]], use_container_width=True)
-
-        st.markdown("### 🚀 Kirim Otomatis")
-        st.warning("Pastikan pesan dan target sudah benar. Setelah tombol diklik, pesan akan langsung dikirim via Fonnte.")
-        konfirmasi = st.checkbox("Saya sudah cek pesan dan target, siap mengirim")
-
-        if st.button("🚀 Kirim WhatsApp Otomatis", disabled=not konfirmasi, use_container_width=True):
-            if target.empty:
-                st.error("Target kosong. Tidak ada pesan dikirim.")
-            elif not pesan_final.strip():
-                st.error("Pesan kosong. Isi pesan terlebih dahulu.")
-            else:
-                progress = st.progress(0)
-                sukses = 0
-                gagal = 0
-                log_hasil = []
-
-                for i, (_, row) in enumerate(target.iterrows(), start=1):
-                    nama_jamaah = str(row.get("Nama", "")).strip() or "Tanpa Nama"
-                    nomor_jamaah = normalisasi_wa(row.get("NoWA", ""))
-
-                    ok, info = kirim_fonnte(nomor_jamaah, pesan_final)
-                    status = "Terkirim" if ok else "Gagal"
-
-                    if ok:
-                        sukses += 1
-                    else:
-                        gagal += 1
-
-                    ket = str(info)[:180]
-                    log_ok, log_info = simpan_log_wa(nama_jamaah, nomor_jamaah, jenis_broadcast, status, ket)
-
-                    log_hasil.append({
-                        "Nama": nama_jamaah,
-                        "NoWA": nomor_jamaah,
-                        "Status": status,
-                        "Keterangan": ket,
-                        "Log WA": "Tersimpan" if log_ok else f"Gagal: {log_info}"
-                    })
-                    progress.progress(i / len(target))
-
-                st.success(f"Selesai. Berhasil: {sukses} | Gagal: {gagal}")
-                st.dataframe(pd.DataFrame(log_hasil), use_container_width=True)
-
-                ringkasan = f"""🕌 AL-FALAH DIGITAL V20
-
-WA Broadcast selesai.
-Jenis: {jenis_broadcast}
-Target: {target_label}
-Jumlah Target: {len(target)}
-✅ Berhasil: {sukses}
-❌ Gagal: {gagal}
-Waktu: {waktu_wib().strftime('%d-%m-%Y %H:%M:%S')} WIB"""
-                kirim_telegram(ringkasan)
-
-        st.markdown("### 📋 Riwayat Log WA Terbaru")
-        log_df = baca_log_wa()
-        if log_df.empty:
-            st.info("Log WA masih kosong atau belum bisa dibaca.")
-        else:
-            st.dataframe(log_df.tail(50), use_container_width=True)
-
-        st.markdown("### 🧯 Tombol Manual Cadangan")
-        st.caption("Jika Fonnte sedang bermasalah, tombol manual ini masih bisa dipakai.")
-        st.markdown(f"[📤 Bagikan Manual ke WhatsApp]({wa_link(pesan_final)})")
-        st.code(pesan_final)
+                st.dataframe(log_df.tail(50), use_container_width=True)
