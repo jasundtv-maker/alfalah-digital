@@ -953,7 +953,7 @@ def tampilkan_waktu_dashboard(target, sedang_berjalan):
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Rakkas&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@700&family=Rakkas&display=swap');
 [data-testid="stAppViewContainer"] { background: radial-gradient(ellipse at 75% 0%, #184440 0%, #082321 52%, #061c1b 100%); }
 [data-testid="stHeader"] { background: #082321d9; }
 [data-testid="stSidebar"] { background: linear-gradient(160deg, #17413c, #0b2927 55%, #103330); border-right: 1px solid #48776a; }
@@ -977,7 +977,18 @@ st.markdown("""
     -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 2px 3px #081b16); animation: warna-judul 7s linear infinite;
 }
-.st-key-panel-agenda .judul-berjalan-teks { background: none; color: #f7db9a; animation: none; }
+.st-key-panel-agenda h4.judul-berjalan {
+    font: 700 clamp(1.18rem,2.1vw,1.65rem)/1.25 "DM Sans",sans-serif;
+    letter-spacing: -.015em;
+}
+.st-key-panel-agenda .judul-berjalan-rel { animation-duration: 17s; }
+@media (prefers-reduced-motion: no-preference) {
+    .st-key-panel-agenda h4.judul-berjalan:not(:focus-visible) {
+        mask-image: linear-gradient(to right,transparent,#000 1.1rem,#000 calc(100% - 1.4rem),transparent);
+        animation: judul-agenda-muncul .6s ease-out both;
+    }
+}
+@keyframes judul-agenda-muncul { from { opacity: 0; } to { opacity: 1; } }
 .judul-berjalan:hover .judul-berjalan-rel,
 .judul-berjalan:hover .judul-berjalan-teks,
 .judul-berjalan:focus-visible .judul-berjalan-rel,
