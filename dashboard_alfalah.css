@@ -12,9 +12,9 @@
 .identitas-masjid svg { width:3rem;height:3rem;filter:drop-shadow(0 0 6px #d4af375c); }
 .identitas-masjid span { display:block;font:700 1.34rem/1.14 Poppins,sans-serif;margin-top:.18rem; }
 .st-key-mode-alfalah [role="radiogroup"],.st-key-menu-alfalah [role="radiogroup"] { gap:.12rem; }
-.st-key-mode-alfalah [role="radiogroup"] label > div:first-of-type,
-.st-key-menu-alfalah [role="radiogroup"] label > div:first-of-type,
-.st-key-bagian-alfalah [role="radiogroup"] label > div:first-of-type { position:absolute;width:1px;height:1px;opacity:0;pointer-events:none; }
+.st-key-mode-alfalah [role="radiogroup"] label > div > div:first-child:not(:has(p)),
+.st-key-menu-alfalah [role="radiogroup"] label > div > div:first-child:not(:has(p)),
+.st-key-bagian-alfalah [role="radiogroup"] label > div > div:first-child:not(:has(p)) { display:none; }
 .st-key-mode-alfalah [role="radiogroup"] label p,.st-key-menu-alfalah [role="radiogroup"] label p { font-size:.83rem;font-weight:500; }
 .st-key-mode-alfalah label:has(input:focus-visible),.st-key-menu-alfalah label:has(input:focus-visible),.st-key-bagian-alfalah label:has(input:focus-visible) { outline:2px solid #f5d78e;outline-offset:2px; }
 .st-key-menu-alfalah { border-top:1px solid #a5bdb428;padding-top:.4rem; }
