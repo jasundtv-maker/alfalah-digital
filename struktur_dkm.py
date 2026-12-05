@@ -195,6 +195,11 @@ def tampilkan_bagan_dkm(baris):
 .dkm-kartu h3 {{ color:#f2d686; font-size:1rem; line-height:1.22; padding:0; margin:0 0 .24rem; }}
 .dkm-kartu ul {{ padding:0; margin:0; list-style:none; font-size:.92rem; line-height:1.35; }}
 .dkm-kartu li + li {{ margin-top:.28rem; }}
+.dkm-tingkat:not(.dkm-bidang) .dkm-kartu {{ display:grid; align-content:center; text-align:center; }}
+.dkm-tingkat:not(.dkm-bidang) .dkm-kartu :is(h3, ul, li) {{
+    padding-inline:0; margin-inline:0; text-indent:0; text-align:center;
+}}
+.dkm-tingkat:not(.dkm-bidang) .dkm-kartu :is(ul, li) {{ list-style:none; }}
 .dkm-inti .dkm-kartu::before, .dkm-bidang .dkm-kartu::before {{ position:absolute; content:""; background:var(--garis);
     height:.7rem; width:2px; left:50%; bottom:100%; }}
 .dkm-inti::after, .dkm-bidang::after {{ position:absolute; content:""; height:2px; background:var(--garis);
