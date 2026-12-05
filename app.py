@@ -1,6 +1,12 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import pandas as pd
+from base64 import b64encode
 from datetime import date, datetime, timedelta, timezone
+from html import escape
+from io import BytesIO
+from pathlib import Path
+from PIL import Image
 import os
 import urllib.parse
 import requests
@@ -1019,30 +1025,101 @@ def buka_menu_admin():
     st.stop()
 
 
+@st.cache_data
+def foto_banner_masjid():
+    with Image.open(Path(__file__).with_name("banner.png")) as foto:
+        foto.thumbnail((1100, 620))
+        hasil = BytesIO()
+        foto.convert("RGB").save(hasil, format="JPEG", quality=86)
+    return b64encode(hasil.getvalue()).decode("ascii")
+
+
+def tren_saldo_kas(df, tanggal):
+    hari = pd.date_range(end=tanggal, periods=7)
+    jenis = df["Jenis"]
+    perubahan = df["Jumlah"].where(jenis.eq("Pemasukan"), -df["Jumlah"])
+    tanggal_kas = pd.to_datetime(df["Tanggal"], errors="coerce").dt.normalize()
+    transaksi_kas = jenis.isin(["Pemasukan", "Pengeluaran"])
+    saldo_awal = perubahan[transaksi_kas & (tanggal_kas < hari[0])].sum()
+    harian = perubahan[transaksi_kas].groupby(tanggal_kas).sum().reindex(hari, fill_value=0)
+    return (saldo_awal + harian.cumsum()).rename("Saldo")
+
+
+def tampilkan_waktu_dashboard(target, sedang_berjalan):
+    target_wib = target.replace(tzinfo=timezone(timedelta(hours=7))).isoformat()
+    label = "Berakhir dalam" if sedang_berjalan else "Dimulai dalam"
+    components.html(f"""
+    <div id="waktu" style="color:#f0d597;font:600 13px system-ui; margin:0;"></div>
+    <script>
+    const target = Date.parse({json.dumps(target_wib)});
+    const label = {json.dumps(label)};
+    const formatJam = new Intl.DateTimeFormat('id-ID', {{timeZone:'Asia/Jakarta',timeStyle:'medium'}});
+    const tampil = document.getElementById('waktu');
+    function perbarui() {{
+      const sekarang = new Date();
+      const sisa = Math.max(0, Math.ceil((target - sekarang) / 1000));
+      const hari = Math.floor(sisa / 86400);
+      const jam = Math.floor(sisa / 3600) % 24;
+      const menit = Math.floor(sisa / 60) % 60;
+      const durasi = hari ? `${{hari}} hari ${{jam}} jam` : `${{jam}} jam ${{menit}} menit`;
+      tampil.textContent = `${{formatJam.format(sekarang)}} WIB · ${{sisa > 0 ? label + ' ' + durasi : 'Waktu agenda tercapai'}}`;
+    }}
+    perbarui();
+    setInterval(perbarui, 1000);
+    </script>
+    """, height=23)
+
+
 st.markdown("""
 <style>
-[data-testid="stMainBlockContainer"] { padding-top: 2.25rem; padding-bottom: 1.5rem; }
-[data-testid="stMetric"] { min-width: 0; }
+[data-testid="stAppViewContainer"] { background: radial-gradient(ellipse at 75% 0%, #184440 0%, #082321 52%, #061c1b 100%); }
+[data-testid="stHeader"] { background: #082321d9; }
+[data-testid="stSidebar"] { background: linear-gradient(160deg, #17413c, #0b2927 55%, #103330); border-right: 1px solid #48776a; }
+[data-testid="stMainBlockContainer"] { max-width: 1480px; padding: 3.25rem 2rem 1.5rem; }
+.identitas-masjid { color: #f7db9a; border-bottom: 1px solid #a9864970; padding: 0 0 .8rem; margin: 0; }
+.identitas-masjid span { display: block; font: 700 1.4rem/1.12 Georgia,serif; margin-top: .35rem; }
+.st-key-mode-alfalah [role="radiogroup"], .st-key-menu-alfalah [role="radiogroup"] { gap: .18rem; }
+.st-key-mode-alfalah label, .st-key-menu-alfalah label { padding: .22rem .38rem; border: 1px solid transparent; border-radius: 8px; }
+.st-key-mode-alfalah label:has(input:checked), .st-key-menu-alfalah label:has(input:checked) { background: #24504a; border-color: #b99a5b; }
+.banner-masjid { position: relative; isolation: isolate; overflow: hidden; padding: clamp(1rem,2.5vw,2rem); border-radius: 16px;
+    min-height: 140px; display: flex; flex-direction: column; justify-content: center;
+    background: linear-gradient(110deg,#16423b 0%,#103530 60%,#16372f 100%); border: 1px solid #9a874e; }
+.banner-masjid::before { content: ""; position: absolute; z-index: -1; inset: 0; background:
+    linear-gradient(90deg,#153e39 3%,#123832 38%,#0d302a40 69%,#071e1930), var(--foto-masjid) right 48% / 62% auto no-repeat; }
+.banner-masjid h1 { padding: 0; margin: 0; color: #f5d99a; font: 700 clamp(1.45rem,3.3vw,2.8rem)/1.12 Georgia,serif; text-shadow: 0 2px 12px #081b16; }
+.banner-masjid p { margin: .5rem 0 0; color: #fff4df; font-size: .93rem; text-shadow: 0 1px 6px #051c18; }
+[class*="st-key-kartu-kas-"] [data-testid="stVerticalBlockBorderWrapper"],
+[class*="st-key-kartu-kas-"][data-testid="stVerticalBlock"] {
+    background: linear-gradient(135deg,#22534c,#123733 64%); border-color: #a489525e; border-radius: 12px; }
+.st-key-kartu-kas-masjid [data-testid="stMetricValue"] { color: #ffe0a0; }
+.st-key-kartu-kas-madrasah [data-testid="stMetricValue"] { color: #c6f3dc; }
+.st-key-kartu-kas-rajaban [data-testid="stMetricValue"] { color: #ffddaf; }
+[class*="st-key-kartu-kas-"] [data-testid="stMetricValue"] { font-size: clamp(1.25rem,2.15vw,2rem); }
+.st-key-panel-salat, .st-key-panel-agenda, .st-key-panel-tren { background: linear-gradient(145deg,#19443e,#102e2b); border-radius: 12px; }
+.st-key-panel-salat h4, .st-key-panel-agenda h4 { color: #f7db9a; }
+.st-key-bagian-alfalah label { border: 1px solid #51776b; background:#133833; border-radius: 999px; padding: .26rem .65rem; margin: 0 .2rem .25rem 0; }
+.st-key-bagian-alfalah label:has(input:checked) { border-color: #ebc978; background: #42604a; }
 @media (max-width: 640px) {
     [data-testid="stMainBlockContainer"] { padding: 2.5rem 1rem 1rem; }
+    .banner-masjid::before { background: linear-gradient(90deg,#153e39e8,#0d302a75), var(--foto-masjid) center / cover; }
 }
 </style>
 """, unsafe_allow_html=True)
 
-st.sidebar.title("Masjid Jami Al-Falah")
-mode = st.sidebar.radio("Mode aplikasi", ["👥 Jamaah", "🔐 Admin"], horizontal=True)
+st.sidebar.markdown('<div class="identitas-masjid">🕌<span>Masjid Jami<br>Al-Falah</span></div>', unsafe_allow_html=True)
+mode = st.sidebar.radio("Mode aplikasi", ["👥 Jamaah", "🔐 Admin"], horizontal=True, key="mode-alfalah")
 menu_jamaah = ["🏠 Dashboard", "👥 Pengurus DKM", "📅 Jadwal Pengajian", "📢 Pengumuman", "📲 Share WhatsApp"]
 
 if mode == "🔐 Admin":
-    buka_menu_admin()
-    menu = st.sidebar.selectbox("Menu Admin", [
+    menu = st.sidebar.radio("Menu Admin", [
         "🏠 Dashboard", "💰 Input Kas", "📦 Input Kotak Amal", "🏫 Kas Madrasah",
         "🎉 Kas Rajaban", "📊 Laporan Kas", "👥 Data Jamaah", "📲 WA Jamaah",
         "⚙️ Pengaturan Pengajian", *menu_jamaah[1:],
-    ])
+    ], key="menu-alfalah")
+    buka_menu_admin()
 else:
     st.session_state.pop("admin_session", None)
-    menu = st.sidebar.selectbox("Menu Jamaah", menu_jamaah)
+    menu = st.sidebar.radio("Menu Jamaah", menu_jamaah, key="menu-alfalah")
 
 kas_df = load_kas()
 kas_madrasah_df = load_kas_sheet_terpisah("Kas Madrasah")
@@ -1056,8 +1133,13 @@ GRUP_AL_BARZAJI = setting_wa_online.get("GroupBarzaji", GRUP_AL_BARZAJI)
 
 if menu == "🏠 Dashboard":
     tanggal_wib = waktu_wib().date()
-    st.title("Masjid Jami Al-Falah")
-    st.caption(f"Cianjur · {format_tanggal(tanggal_wib)} · {kalender_hijriah_online(tanggal_wib)}")
+    tanggal = escape(f"Cianjur · {format_tanggal(tanggal_wib)} · {kalender_hijriah_online(tanggal_wib)}")
+    st.markdown(f"""
+    <section class="banner-masjid" style="--foto-masjid:url('data:image/jpeg;base64,{foto_banner_masjid()}')">
+        <h1>Masjid Jami Al-Falah</h1>
+        <p>{tanggal}</p>
+    </section>
+    """, unsafe_allow_html=True)
 
     pemasukan = kas_df.loc[kas_df["Jenis"].eq("Pemasukan"), "Jumlah"].sum()
     pengeluaran = kas_df.loc[kas_df["Jenis"].eq("Pengeluaran"), "Jumlah"].sum()
@@ -1068,31 +1150,46 @@ if menu == "🏠 Dashboard":
         "Kas Madrasah": (masuk_madrasah, keluar_madrasah, saldo_madrasah, kas_madrasah_df),
         "Kas Rajaban": (masuk_rajaban, keluar_rajaban, saldo_rajaban, kas_rajaban_df),
     }
+    ikon_kas = {"Kas Masjid": "🕌", "Kas Madrasah": "📖", "Kas Rajaban": "🗓️"}
     for kolom, (nama_kas, (_, _, saldo, _)) in zip(st.columns(3), saldo_kas.items()):
-        with kolom, st.container(border=True):
-            st.metric(nama_kas, rupiah(saldo))
+        key = "kartu-" + nama_kas.lower().replace(" ", "-")
+        with kolom, st.container(border=True, key=key):
+            st.metric(f"{ikon_kas[nama_kas]} {nama_kas}", rupiah(saldo))
 
     bagian = st.radio(
         "Bagian dashboard", ["Hari Ini", "Rincian Kas", "Pengajian", "Pengumuman"],
-        horizontal=True, label_visibility="collapsed",
+        horizontal=True, label_visibility="collapsed", key="bagian-alfalah",
     )
     if bagian == "Hari Ini":
         agenda, status = status_pengajian_terdekat()
         kiri, kanan = st.columns([3, 2])
-        with kiri, st.container(border=True):
-            st.markdown("#### Jadwal Salat · Cianjur")
-            jadwal = jadwal_sholat_cianjur()
-            for kolom, (nama, jam) in zip(st.columns(len(jadwal)), jadwal.items()):
-                kolom.caption(nama)
-                kolom.write(jam)
-        with kanan, st.container(border=True):
-            st.caption("Sedang berlangsung" if status == "berjalan" else "Pengajian terdekat")
-            st.markdown(f"#### {agenda['nama']}")
-            mulai = agenda["mulai"]
-            selesai = agenda["selesai"]
-            st.write(f"{format_tanggal(mulai.date())} · {mulai:%H:%M}–{selesai:%H:%M} WIB")
-            st.caption(agenda["pengisi"])
-        st.link_button("Hubungi pengurus DKM", wa_link("Assalamu'alaikum, saya ingin menghubungi pengurus DKM Masjid Jami Al-Falah."))
+        with kiri:
+            with st.container(border=True, key="panel-salat"):
+                st.markdown("#### 🕌 Jadwal Salat · Cianjur")
+                jadwal = jadwal_sholat_cianjur()
+                for kolom, (nama, jam) in zip(st.columns(len(jadwal)), jadwal.items()):
+                    kolom.caption(nama)
+                    kolom.markdown(f"**{jam}**")
+            st.link_button("📲 Hubungi pengurus DKM", wa_link("Assalamu'alaikum, saya ingin menghubungi pengurus DKM Masjid Jami Al-Falah."))
+            if not pengumuman_aktif_df.empty:
+                terbaru = pengumuman_aktif_df.iloc[-1]
+                with st.expander(f"📢 {terbaru['Judul']}"):
+                    st.text(terbaru["Isi"])
+        with kanan:
+            with st.container(border=True, key="panel-agenda"):
+                st.caption("Sedang berlangsung" if status == "berjalan" else "Pengajian terdekat")
+                st.markdown(f"#### {agenda['nama']}")
+                mulai = agenda["mulai"]
+                selesai = agenda["selesai"]
+                st.write(f"{format_tanggal(mulai.date())} · {mulai:%H:%M}–{selesai:%H:%M} WIB")
+                st.caption(get_setting_pengajian(agenda["nama"], "PengisiManual", agenda["pengisi"]))
+                tampilkan_waktu_dashboard(agenda["target"], status == "berjalan")
+            with st.container(border=True, key="panel-tren"):
+                st.caption("Tren Kas Masjid · 7 hari terakhir")
+                if kas_df.empty:
+                    st.info("Belum ada data kas masjid.")
+                else:
+                    st.line_chart(tren_saldo_kas(kas_df, tanggal_wib), height=120, color="#EBC978")
     elif bagian == "Rincian Kas":
         pilihan = st.selectbox("Pilih kas", list(saldo_kas))
         masuk, keluar, _, data = saldo_kas[pilihan]
