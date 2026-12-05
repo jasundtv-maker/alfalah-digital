@@ -930,7 +930,7 @@ def tampilkan_waktu_dashboard(target, sedang_berjalan):
 
 st.sidebar.markdown(f'<div class="identitas-masjid">{ikon_svg("masjid")}<span>Masjid Jami<br>Al-Falah</span></div>', unsafe_allow_html=True)
 mode = st.sidebar.radio(
-    "Mode aplikasi", ["👥 Jamaah", "🔐 Admin"], horizontal=True, key="mode-alfalah",
+    "Mode Aplikasi", ["👥 Jamaah", "🔐 Admin"], horizontal=True, key="mode-alfalah",
     format_func=lambda pilihan: pilihan.split(" ", 1)[1],
 )
 gaya_dasbor(admin=mode == "🔐 Admin")
@@ -966,8 +966,9 @@ if menu == "🏠 Dashboard":
     <section class="banner-masjid" style="--foto-masjid:url('data:image/jpeg;base64,{foto_banner_masjid()}')">
         <h1 class="judul-berjalan" tabindex="0">
             <span class="judul-berjalan-rel">
-                <span class="judul-berjalan-teks">selamat datang di masjid jami al-falah</span>
-                <span class="judul-berjalan-teks" aria-hidden="true">selamat datang di masjid jami al-falah</span><span class="judul-berjalan-teks" aria-hidden="true">selamat datang di masjid jami al-falah</span>
+                <span class="judul-berjalan-teks">Selamat Datang di Masjid Jami Al-Falah</span>
+                <span class="judul-berjalan-teks" aria-hidden="true">Selamat Datang di Masjid Jami Al-Falah</span>
+                <span class="judul-berjalan-teks" aria-hidden="true">Selamat Datang di Masjid Jami Al-Falah</span>
             </span>
         </h1>
         <p>Assalamu'alaikum Warahmatullahi Wabarakatuh.</p>
@@ -1005,7 +1006,7 @@ if menu == "🏠 Dashboard":
         with kanan:
             with st.container(border=True, key="panel-agenda"):
                 hari_ini = agenda["mulai"].date() == tanggal_wib
-                keterangan = "Sedang berlangsung" if status == "berjalan" else "Pengajian hari ini" if hari_ini else "Pengajian terdekat"
+                keterangan = "Sedang Berlangsung" if status == "berjalan" else "Pengajian Hari Ini" if hari_ini else "Pengajian Terdekat"
                 kelas = "judul-panel-mini agenda-hari-ini" if hari_ini else "judul-panel-mini"
                 st.markdown(f'<div class="{kelas}">{ikon_svg("kalender")} {keterangan}</div>', unsafe_allow_html=True)
                 nama_agenda = escape(agenda["nama"])

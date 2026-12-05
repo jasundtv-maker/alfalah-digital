@@ -67,7 +67,7 @@ function tampilkanSalat(root, data) {
         <header>${data.mosque}<h2>Jadwal Salat &amp; Jam Istiwa <span>Cianjur, Jawa Barat</span></h2></header>
         <div class="jadwal-isi">
             <article class="salat-berikutnya">
-                <div class="identitas-salat"><span data-next-icon>${data.clock}</span><div><small>Salat berikutnya</small><h3 data-next>—</h3></div></div>
+                <div class="identitas-salat"><span data-next-icon>${data.clock}</span><div><small>Salat Berikutnya</small><h3 data-next>—</h3></div></div>
                 <div class="target-salat"><strong data-next-time>—</strong><small data-next-wis></small></div>
                 <p data-countdown aria-label="Hitung mundur salat berikutnya">—</p>
                 <progress aria-label="Progres menuju salat berikutnya" max="100" value="0"></progress>

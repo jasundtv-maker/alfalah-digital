@@ -39,8 +39,8 @@
 .judul-berjalan > span:has(a) { position:absolute;right:.1rem;top:0; }
 .judul-berjalan-rel { display:flex;width:max-content;animation:geser-judul 17s linear infinite; }
 .judul-berjalan-teks { flex:none;padding-inline-end:clamp(3rem,8vw,7rem);white-space:nowrap;
-    background:repeating-linear-gradient(90deg,#ff739c 0%,#ff9769 8%,#f9de69 16%,#69e7a1 24%,#6ad8f5 32%,#b596ff 42%,#ff739c 50%) 0 50%/200% 100%;
-    -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px #101f1c55);animation:warna-judul 7s linear infinite; }
+    background:repeating-linear-gradient(90deg,#eba8bb 0%,#edb394 8%,#e7d597 16%,#a8d5b3 24%,#a0cfdb 32%,#c4b2eb 42%,#eba8bb 50%) 0 50%/200% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;animation:warna-judul 7s linear infinite; }
 .st-key-panel-agenda h4.judul-berjalan { font:600 clamp(1.15rem,2.1vw,1.6rem)/1.25 Poppins,sans-serif;letter-spacing:-.012em; }
 .st-key-panel-agenda .judul-berjalan-rel { animation-duration:16s; }
 @media(prefers-reduced-motion:no-preference) {
