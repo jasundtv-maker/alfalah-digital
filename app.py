@@ -974,7 +974,10 @@ if menu == "🏠 Dashboard":
             </span>
         </h1>
         <p>Assalamu'alaikum Warahmatullahi Wabarakatuh.</p>
-        <p>{ikon_svg("kalender")} {tanggal}</p>
+        <div class="banner-meta">
+            <p class="banner-tanggal">{ikon_svg("kalender")} {tanggal}</p>
+            <p class="rekening-donasi">{ikon_svg("kas")} <span>Rekening Donasi <strong>7380500447</strong> <span class="rekening-nama">a.n. Masjid Jami Al-Falah</span></span></p>
+        </div>
     </section>
     """, unsafe_allow_html=True)
 

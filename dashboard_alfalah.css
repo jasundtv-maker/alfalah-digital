@@ -40,7 +40,7 @@
 .banner-masjid::before { border-bottom-right-radius:48% 23%;box-shadow:inset 0 -1px #42cfe955; }
 .banner-masjid h1 { padding:0;margin:0;color:#d9c38e;font:600 clamp(1.5rem,4vw,2.75rem)/1.22 Poppins,sans-serif; }
 .banner-masjid p { margin:.38rem 0 0;color:#e7edf5;font-size:.86rem;text-shadow:0 1px 3px #081521; }
-.banner-masjid p:last-child { color:#9db0c4; }
+
 .judul-berjalan { position:relative;width:min(100%,54rem);overflow:hidden; }
 .judul-berjalan > span:first-child:not(.judul-berjalan-rel) { display:block; }
 .judul-berjalan > span:has(a) { position:absolute;right:.1rem;top:0; }
@@ -126,7 +126,15 @@
     .judul-berjalan-teks[aria-hidden="true"] { display:none; }
 }
 
-.banner-masjid p:last-child { display:flex;align-items:center;gap:.48rem; }
+.banner-meta { display:flex;flex-wrap:wrap;align-items:center;gap:.42rem .8rem;margin-top:.4rem; }
+.banner-masjid .banner-tanggal,.banner-masjid .rekening-donasi { display:flex;align-items:center;gap:.45rem;margin:0; }
+.banner-masjid .banner-tanggal { color:#9db0c4; }
+.banner-masjid .rekening-donasi {
+    max-width:100%;padding:.27rem .6rem;border:1px solid #6d644f;border-radius:10px;
+    background:#112536;color:#d9c38e;font-size:.75rem;
+}
+.rekening-donasi strong { color:#e7edf5;font-weight:600;font-variant-numeric:tabular-nums;user-select:all; }
+.rekening-nama { color:#bccbdd; }
 .banner-masjid p svg,.pengumuman-utama time svg { width:1rem;height:1rem;flex:none; }
 .pengumuman-utama time { display:flex;align-items:center;gap:.42rem;color:var(--alfalah-gold); }
 .judul-panel-mini { color:var(--alfalah-text);font-size:1.04rem; }
