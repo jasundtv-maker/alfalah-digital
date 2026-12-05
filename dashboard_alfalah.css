@@ -1,14 +1,21 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
 
-[data-testid="stAppViewContainer"] { background:radial-gradient(ellipse at 66% 0%,#182c26 0%,#101f1c 68%); }
-[data-testid="stApp"] { color:#e1e7e3; font-family:Poppins,system-ui,sans-serif; }
+:root {
+    --alfalah-bg:#081521; --alfalah-sidebar:#0d1e2e; --alfalah-panel:#112536;
+    --alfalah-card:#142d42; --alfalah-border:#29465e; --alfalah-text:#e7edf5;
+    --alfalah-muted:#9db0c4; --alfalah-gold:#d9c38e;
+    --alfalah-active:linear-gradient(110deg,#523286,#174f85 82%,#166380);
+    --alfalah-gap:.8rem;
+}
+[data-testid="stAppViewContainer"] { background:radial-gradient(ellipse at 66% 0%,#102b43 0%,#081521 68%); }
+[data-testid="stApp"] { color:#e7edf5; font-family:Poppins,system-ui,sans-serif; }
 [data-testid="stSidebar"], [data-testid="stApp"] button, [data-testid="stApp"] input,
 [data-testid="stApp"] textarea, [data-testid="stApp"] label, [data-testid="stMarkdownContainer"] { font-family:Poppins,system-ui,sans-serif; }
-[data-testid="stHeader"] { background:#101f1cf5; }
-[data-testid="stSidebar"] { background:#142722;border-right:1px solid #3a4e45; }
-[data-testid="stSidebarContent"] { background:linear-gradient(180deg,#14272200 77%,#142722bb),var(--motif-alfalah) left bottom/54px 54px no-repeat; }
-[data-testid="stMainBlockContainer"] { max-width:1550px;padding:3.25rem 1.65rem 1.5rem; }
-.identitas-masjid { color:#d8c6a0;border-bottom:1px solid #3a4e45;padding:0 0 .77rem;margin:0;text-align:center; }
+[data-testid="stHeader"] { background:linear-gradient(#081521,#081521ee); }
+[data-testid="stSidebar"] { background:#0d1e2e;border-right:1px solid #29465e; }
+[data-testid="stSidebarContent"] { background:linear-gradient(180deg,#0d1e2e00 77%,#0d1e2ebb),var(--gelombang-alfalah) left bottom/100% auto no-repeat; }
+[data-testid="stMainBlockContainer"] { max-width:1680px;padding:2.8rem 1.25rem 1.25rem; }
+.identitas-masjid { color:#d9c38e;border-bottom:1px solid #29465e;padding:0 0 .77rem;margin:0;text-align:center; }
 .identitas-masjid svg { width:3rem;height:3rem; }
 .identitas-masjid span { display:block;font:600 1.34rem/1.14 Poppins,sans-serif;margin-top:.18rem; }
 .st-key-mode-alfalah [role="radiogroup"],.st-key-menu-alfalah [role="radiogroup"] { gap:.12rem; }
@@ -16,25 +23,25 @@
 .st-key-menu-alfalah [role="radiogroup"] label > div > div:first-child:not(:has(p)),
 .st-key-bagian-alfalah [role="radiogroup"] label > div > div:first-child:not(:has(p)) { display:none; }
 .st-key-mode-alfalah [role="radiogroup"] label p,.st-key-menu-alfalah [role="radiogroup"] label p { font-size:.83rem;font-weight:500; }
-.st-key-mode-alfalah label:has(input:focus-visible),.st-key-menu-alfalah label:has(input:focus-visible),.st-key-bagian-alfalah label:has(input:focus-visible) { outline:2px solid #d8c6a0;outline-offset:2px; }
+.st-key-mode-alfalah label:has(input:focus-visible),.st-key-menu-alfalah label:has(input:focus-visible),.st-key-bagian-alfalah label:has(input:focus-visible) { outline:2px solid #d9c38e;outline-offset:2px; }
 .st-key-menu-alfalah { border-top:1px solid #a5bdb428;padding-top:.4rem; }
-.st-key-mode-alfalah label,.st-key-menu-alfalah label,.st-key-bagian-alfalah label { padding:.14rem .38rem;border:1px solid transparent;border-radius:8px;transition:background .2s,border-color .2s,box-shadow .2s; }
-.st-key-mode-alfalah label:hover,.st-key-menu-alfalah label:hover,.st-key-bagian-alfalah label:hover { background:#233b32; }
-.st-key-mode-alfalah label:has(input:checked),.st-key-menu-alfalah label:has(input:checked) { background:#233b32;border-color:#b5a17a; }
+.st-key-mode-alfalah label,.st-key-menu-alfalah label,.st-key-bagian-alfalah label { padding:.14rem .38rem;border:1px solid transparent;border-radius:9px;transition:background .2s,border-color .2s,box-shadow .2s; }
+.st-key-mode-alfalah label:hover,.st-key-menu-alfalah label:hover,.st-key-bagian-alfalah label:hover { background:#142d42; }
+.st-key-mode-alfalah label:has(input:checked),.st-key-menu-alfalah label:has(input:checked) { background:var(--alfalah-active);border-color:#5e84b7; }
 .st-key-mode-alfalah [role="radiogroup"] label p::before,.st-key-menu-alfalah [role="radiogroup"] label p::before,.st-key-bagian-alfalah [role="radiogroup"] label p::before { content:"";display:inline-block;width:1rem;height:1rem;margin-right:.46rem;vertical-align:-.16em;background:center/contain no-repeat; }
-.st-key-keluar-alfalah button,.st-key-kontak-dkm a { border:1px solid #3a4e45;background:#233b32;color:#e1e7e3;transition:border-color .2s,background .2s; }
+.st-key-keluar-alfalah button,.st-key-kontak-dkm a { border:1px solid #29465e;background:#142d42;color:#e7edf5;transition:border-color .2s,background .2s; }
 .st-key-keluar-alfalah button:hover,.st-key-kontak-dkm a:hover { border-color:#667b70;background:#29433a; }
 .st-key-keluar-alfalah button p::before,.st-key-kontak-dkm a p::before { content:"";display:inline-block;width:1.1rem;height:1.1rem;vertical-align:-.18em;margin-right:.45rem;background:var(--ikon-keluar) center/contain no-repeat; }
 .st-key-kontak-dkm a p::before { background-image:var(--ikon-kontak); }
 
-.banner-masjid { position:relative;isolation:isolate;overflow:hidden;padding:clamp(1rem,2vw,1.7rem);border-radius:18px;min-height:136px;display:flex;flex-direction:column;justify-content:center;background:#1a302b;border:1px solid #3a4e45;box-shadow:0 4px 12px #0002; }
-.banner-masjid::before { content:"";position:absolute;z-index:-2;inset:0;background:linear-gradient(90deg,#1a302b 7%,#1a302bf5 41%,#1a302b75 78%,#14272250),var(--foto-masjid) right 33%/66% auto no-repeat; }
-.banner-masjid::after { content:"";position:absolute;z-index:-1;inset:0 42% 0 42%;background:var(--motif-alfalah) center/57px repeat;mask-image:linear-gradient(90deg,transparent,#000,transparent); }
-.banner-masjid::before { border-bottom-right-radius:48% 23%;box-shadow:inset 0 -1px #b5a17a55; }
-.banner-masjid h1 { padding:0;margin:0;color:#d8c6a0;font:600 clamp(1.5rem,4vw,2.75rem)/1.22 Poppins,sans-serif; }
-.banner-masjid p { margin:.38rem 0 0;color:#e1e7e3;font-size:.86rem;text-shadow:0 1px 3px #101f1c; }
-.banner-masjid p:last-child { color:#aabdb3; }
-.judul-berjalan { position:relative;width:min(100%,44rem);overflow:hidden; }
+.banner-masjid { position:relative;isolation:isolate;overflow:hidden;padding:clamp(.9rem,1.6vw,1.4rem);border-radius:18px;min-height:132px;display:flex;flex-direction:column;justify-content:center;background:#112536;border:1px solid #29465e;box-shadow:0 4px 12px #0002; }
+.banner-masjid::before { content:"";position:absolute;z-index:-2;inset:0;background:linear-gradient(90deg,#081521 4%,#081521f5 37%,#08152130 76%,#08152124),var(--foto-masjid) right 42%/64% auto no-repeat; }
+.banner-masjid::after { content:"";position:absolute;z-index:-1;inset:0;background:var(--gelombang-alfalah) right bottom/80% 67% no-repeat,var(--motif-alfalah) 57% top/55px;mask-image:linear-gradient(90deg,transparent 26%,#000 74%);opacity:.64; }
+.banner-masjid::before { border-bottom-right-radius:48% 23%;box-shadow:inset 0 -1px #42cfe955; }
+.banner-masjid h1 { padding:0;margin:0;color:#d9c38e;font:600 clamp(1.5rem,4vw,2.75rem)/1.22 Poppins,sans-serif; }
+.banner-masjid p { margin:.38rem 0 0;color:#e7edf5;font-size:.86rem;text-shadow:0 1px 3px #081521; }
+.banner-masjid p:last-child { color:#9db0c4; }
+.judul-berjalan { position:relative;width:min(100%,54rem);overflow:hidden; }
 .judul-berjalan > span:first-child:not(.judul-berjalan-rel) { display:block; }
 .judul-berjalan > span:has(a) { position:absolute;right:.1rem;top:0; }
 .judul-berjalan-rel { display:flex;width:max-content;animation:geser-judul 17s linear infinite; }
@@ -48,46 +55,94 @@
 }
 @keyframes judul-agenda-muncul { from{opacity:0} to{opacity:1} }
 .judul-berjalan:hover .judul-berjalan-rel,.judul-berjalan:hover .judul-berjalan-teks,.judul-berjalan:focus-visible .judul-berjalan-rel,.judul-berjalan:focus-visible .judul-berjalan-teks { animation-play-state:paused; }
-.judul-berjalan:focus-visible { outline:1px solid #d8c6a0;outline-offset:3px;border-radius:4px; }
+.judul-berjalan:focus-visible { outline:1px solid #d9c38e;outline-offset:3px;border-radius:4px; }
 @keyframes geser-judul { to{transform:translateX(-33.333333%)} }
 @keyframes warna-judul { to{background-position:100% 50%} }
 
-.kartu-saldo { position:relative;isolation:isolate;overflow:hidden;display:flex;gap:.78rem;align-items:center;padding:.75rem .85rem;min-height:86px;min-width:0;border-radius:16px;border:1px solid #3a4e45;background:#1a302b;box-shadow:0 3px 9px #0002;transition:border-color .25s,box-shadow .25s; }
-.kartu-saldo::after { content:"";position:absolute;z-index:-1;inset:0;background:var(--ornamen-kartu) right -.2rem center/5.2rem no-repeat,var(--motif-alfalah) right/70px;opacity:.12;mask-image:linear-gradient(90deg,transparent 55%,#000); }
-.kartu-saldo:hover { border-color:#63786d;background:#233b32; }
-.kartu-saldo .ikon-kartu { width:2.75rem;height:2.75rem;flex:none;display:grid;place-items:center;background:#233b32;border:1px solid #3a4e45;border-radius:12px;color:#d8c6a0; }
-.ikon-kartu svg { width:1.6rem;height:1.6rem; }
-.kartu-saldo p { color:#aabdb3;margin:0;font-size:.85rem;font-weight:500; }
-.kartu-saldo strong { color:#e1e7e3;font:600 clamp(1.45rem,2.5vw,2.18rem)/1.2 Poppins,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums; }
-.st-key-bagian-alfalah label { border:1px solid #3a4e45;border-radius:999px;background:#1a302b;padding:.28rem .64rem;margin-right:.2rem; }
-.st-key-bagian-alfalah label:has(input:checked) { border-color:#b5a17a;background:#323b30; }
+/* Graphic banking cards */
+.kartu-saldo {
+    --card-dark:#0d2749;
+    --card-light:#174f8c;
+    --card-edge:#357db7;
+    position:relative; isolation:isolate; overflow:hidden; min-width:0; min-height:116px;
+    padding:.75rem 1rem .8rem; border-radius:17px; border:1px solid var(--card-edge);
+    background:linear-gradient(120deg,var(--card-dark) 34%,var(--card-light));
+    box-shadow:0 6px 14px #02091048; transition:translate .2s,border-color .2s;
+}
+.kartu-book { --card-dark:#261747; --card-light:#56308b; --card-edge:#8156ac; }
+.kartu-lantern { --card-dark:#102e43; --card-light:#126071; --card-edge:#2a8597; }
+.kartu-saldo::before,.kartu-saldo::after { content:"";position:absolute;inset:0;z-index:-1;pointer-events:none; }
+.kartu-saldo::before { background:var(--motif-alfalah) right top/44px;opacity:.25;mask-image:linear-gradient(90deg,transparent,#000); }
+.kartu-saldo::after {
+    background:var(--ornamen-kartu) right .25rem bottom -.15rem/auto 98% no-repeat,
+        var(--gelombang-alfalah) right bottom/100% auto no-repeat;
+    opacity:.73; mask-image:linear-gradient(90deg,transparent 14%,#000 65%);
+}
+.kartu-book::after { background-image:var(--ornamen-kartu),var(--gelombang-alfalah); }
+.kartu-saldo:hover { translate:0 -2px;border-color:#86b8e0; }
+.dekorasi-bank { display:flex;align-items:center;gap:.42rem;color:#e7edf5;margin-bottom:.32rem; }
+.dekorasi-bank svg { width:1.1rem;height:1.1rem; }
+.chip-kartu {
+    width:1.92rem;height:1.24rem;border:1px solid #e5cea0;border-radius:4px;
+    background:
+        linear-gradient(90deg,transparent 31%,#694f3980 32% 35%,transparent 36% 65%,#694f3980 66% 69%,transparent 70%),
+        repeating-linear-gradient(0deg,transparent 0 4px,#694f3966 5px 6px),
+        linear-gradient(135deg,#f6dfad,#b78750);
+}
+.kartu-saldo p { color:var(--alfalah-text);margin:0;font-size:.88rem;font-weight:500; }
+.kartu-saldo strong { color:var(--alfalah-text);font:600 clamp(1.16rem,2.25vw,2.1rem)/1.18 Poppins,sans-serif;
+    overflow-wrap:anywhere;font-variant-numeric:tabular-nums;text-shadow:0 2px 5px #081521b0; }
+.st-key-bagian-alfalah label { border:1px solid #29465e;border-radius:999px;background:#112536;padding:.28rem .64rem;margin-right:.2rem; }
+.st-key-bagian-alfalah label:has(input:checked) { border-color:#658fc1;background:var(--alfalah-active); }
 
 [data-testid="stMain"] :is(button[kind="primary"],button[kind="secondary"]) { border-radius:12px;transition:border-color .2s,background .2s,border-color .2s; }
 [data-testid="stMain"] :is(button[kind="primary"],button[kind="secondary"]):hover { border-color:#667b70; }
-[data-testid="stMain"] :is(button,a):focus-visible { outline:2px solid #d8c6a0;outline-offset:2px; }
+[data-testid="stMain"] :is(button,a):focus-visible { outline:2px solid #d9c38e;outline-offset:2px; }
 [data-testid="stMetricValue"], [data-testid="stNumberInput"] input { font-variant-numeric:tabular-nums; }
-.st-key-panel-agenda,.st-key-panel-tren { border-radius:18px;background:#1a302b;border:1px solid #3a4e45;box-shadow:0 3px 9px #0002; }
+.st-key-panel-agenda,.st-key-panel-tren { border-radius:18px;background:#112536;border:1px solid #29465e;box-shadow:0 3px 9px #0002; }
 .st-key-panel-agenda { position:relative;isolation:isolate;overflow:hidden; }
-.st-key-panel-agenda::before { content:"";position:absolute;z-index:-1;inset:0;background:var(--lentera-alfalah) right .5rem bottom .35rem/4rem no-repeat,var(--mihrab-alfalah) right -.35rem bottom/9rem no-repeat,var(--siluet-alfalah) right bottom/65% auto no-repeat,var(--motif-alfalah) right top/64px repeat;opacity:.13;mask-image:linear-gradient(90deg,transparent 48%,#000); }
+.st-key-panel-agenda::before { content:"";position:absolute;z-index:-1;inset:0;background:var(--lentera-alfalah) right -.25rem bottom .15rem/8rem no-repeat,var(--gelombang-alfalah) right top/76% 58% no-repeat;opacity:.65;mask-image:linear-gradient(90deg,transparent 55%,#000 92%); }
 .st-key-panel-agenda[data-testid="stVerticalBlock"],.st-key-panel-agenda [data-testid="stVerticalBlock"],.st-key-panel-tren[data-testid="stVerticalBlock"],.st-key-panel-tren [data-testid="stVerticalBlock"] { gap:.4rem; }
-.st-key-panel-agenda h4 { color:#d8c6a0; }
-.st-key-panel-agenda .agenda-hari-ini { color:#d8c6a0;background:#323b30;border:1px solid #3a4e45;border-radius:9px;padding:.22rem .42rem;display:inline-flex; }
-.judul-panel-mini,.meta-agenda { display:flex;align-items:center;gap:.42rem;color:#e1e7e3;font-size:.78rem;line-height:1.35; }
-.judul-panel-mini { color:#d8c6a0;font-weight:600; }
-.judul-panel-mini svg,.meta-agenda svg { width:1.06rem;height:1.06rem;color:#d8c6a0;flex:none; }
-.st-key-papan-pengumuman { background:#1a302b;border:1px solid #3a4e45;border-radius:18px; }
-.pengumuman-utama { background:#233b32;border:1px solid #3a4e45;border-inline-start:3px solid #b5a17a;
+.st-key-panel-agenda h4 { color:#d9c38e; }
+.st-key-panel-agenda .agenda-hari-ini { color:#d9c38e;background:#25325c;border:1px solid #29465e;border-radius:9px;padding:.22rem .42rem;display:inline-flex; }
+.judul-panel-mini,.meta-agenda { display:flex;align-items:center;gap:.42rem;color:#e7edf5;font-size:.78rem;line-height:1.35; }
+.judul-panel-mini { color:#d9c38e;font-weight:600; }
+.judul-panel-mini svg,.meta-agenda svg { width:1.06rem;height:1.06rem;color:#d9c38e;flex:none; }
+.st-key-papan-pengumuman { background:#112536;border:1px solid #29465e;border-radius:18px; }
+.pengumuman-utama { background:linear-gradient(100deg,#142d42ee,#112536b0),var(--masjid-grafis) right bottom/auto 100% no-repeat,#112536;border:1px solid #315477;border-inline-start:4px solid #d9c38e;
     border-radius:10px;padding:.8rem .95rem;overflow-wrap:anywhere; }
-.pengumuman-utama time { font-size:.72rem;color:#aabdb3; }
-.pengumuman-utama h3 { font:600 1.03rem/1.35 Poppins,sans-serif;color:#e1e7e3;margin:.3rem 0;padding:0; }
-.pengumuman-utama p { color:#e1e7e3;white-space:pre-wrap;margin:0;font-size:.85rem;line-height:1.55; }
+.pengumuman-utama time { font-size:.72rem;color:#9db0c4; }
+.pengumuman-utama h3 { font:600 1.03rem/1.35 Poppins,sans-serif;color:#e7edf5;margin:.3rem 0;padding:0; }
+.pengumuman-utama p { color:#e7edf5;white-space:pre-wrap;margin:0;font-size:.85rem;line-height:1.55; }
 @media(max-width:640px) {
     [data-testid="stMainBlockContainer"] { padding:2.5rem .8rem 1rem; }
-    .banner-masjid::before { background:linear-gradient(90deg,#1a302bf5,#14272285),var(--foto-masjid) center/cover; }
-    .kartu-saldo { min-height:66px;margin-bottom:.35rem; }
+    .banner-masjid::before { background:linear-gradient(90deg,#112536f5,#0d1e2e85),var(--foto-masjid) center/cover; }
+    .kartu-saldo { min-height:94px; }
 }
 @media(prefers-reduced-motion:reduce) {
     .judul-berjalan-rel { width:auto;animation:none; }
     .judul-berjalan-teks { padding:0;white-space:normal;animation:none; }
     .judul-berjalan-teks[aria-hidden="true"] { display:none; }
+}
+
+.banner-masjid p:last-child { display:flex;align-items:center;gap:.48rem; }
+.banner-masjid p svg,.pengumuman-utama time svg { width:1rem;height:1rem;flex:none; }
+.pengumuman-utama time { display:flex;align-items:center;gap:.42rem;color:var(--alfalah-gold); }
+.judul-panel-mini { color:var(--alfalah-text);font-size:1.04rem; }
+.st-key-panel-agenda,.st-key-papan-pengumuman { background:linear-gradient(135deg,#142e49,#0e2236 70%);border-color:#375c81; }
+.st-key-panel-agenda .meta-agenda { max-width:85%; }
+.st-key-keluar-alfalah button { width:100%;background:var(--alfalah-active);border-color:#5e84b7; }
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .banner-masjid) { gap:var(--alfalah-gap); }
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap:.54rem; }
+@media (max-width:1180px) and (min-width:769px) {
+    [data-testid="stMainBlockContainer"] { padding-inline:1rem; }
+}
+@media (max-width:768px) {
+    .st-key-saldo-dasbor [data-testid="stHorizontalBlock"] { flex-wrap:wrap;gap:.55rem; }
+    .st-key-saldo-dasbor [data-testid="stColumn"] { flex:1 1 100%;width:100%;min-width:0; }
+    .st-key-bagian-alfalah label { min-height:36px;margin-bottom:.18rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .kartu-saldo,.st-key-mode-alfalah label,.st-key-menu-alfalah label,.st-key-bagian-alfalah label { transition:none; }
+    .kartu-saldo:hover { translate:none; }
 }

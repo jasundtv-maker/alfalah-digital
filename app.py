@@ -907,7 +907,9 @@ def tampilkan_waktu_dashboard(target, sedang_berjalan):
     target_wib = target.replace(tzinfo=timezone(timedelta(hours=7))).isoformat()
     label = "Berakhir dalam" if sedang_berjalan else "Dimulai dalam"
     components.html(f"""
-    <div id="waktu" style="color:#d8c6a0;font:500 13px system-ui; margin:0;"></div>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&display=swap">
+    <style>body {{ margin:0; }}</style>
+    <div id="waktu" style="color:#e7edf5;font:500 13px Poppins,sans-serif;margin:0;padding:7px 10px;background:#142d42;border:1px solid #3d6182;border-radius:11px;width:fit-content;"></div>
     <script>
     const target = Date.parse({json.dumps(target_wib)});
     const label = {json.dumps(label)};
@@ -925,7 +927,7 @@ def tampilkan_waktu_dashboard(target, sedang_berjalan):
     perbarui();
     setInterval(perbarui, 1000);
     </script>
-    """, height=23)
+    """, height=39)
 
 
 st.sidebar.markdown(f'<div class="identitas-masjid">{ikon_svg("masjid")}<span>Masjid Jami<br>Al-Falah</span></div>', unsafe_allow_html=True)
@@ -941,7 +943,7 @@ if mode == "🔐 Admin":
         "🏠 Dashboard", "💰 Input Kas", "📦 Input Kotak Amal", "🏫 Kas Madrasah",
         "🎉 Kas Rajaban", "📊 Laporan Kas", "👥 Data Jamaah", "📲 WA Jamaah",
         "⚙️ Pengaturan Pengajian", *menu_jamaah[1:],
-    ], key="menu-alfalah", format_func=lambda pilihan: pilihan.split(" ", 1)[1])
+    ], key="menu-alfalah", format_func=lambda pilihan: "Iuran PHBI" if pilihan == "🎉 Kas Rajaban" else pilihan.split(" ", 1)[1])
     buka_menu_admin()
 else:
     st.session_state.pop("admin_session", None)
@@ -972,7 +974,7 @@ if menu == "🏠 Dashboard":
             </span>
         </h1>
         <p>Assalamu'alaikum Warahmatullahi Wabarakatuh.</p>
-        <p>{tanggal}</p>
+        <p>{ikon_svg("kalender")} {tanggal}</p>
     </section>
     """, unsafe_allow_html=True)
 
@@ -987,10 +989,13 @@ if menu == "🏠 Dashboard":
         "Kas Madrasah": (masuk_madrasah, keluar_madrasah, saldo_madrasah, kas_madrasah_df),
         "Kas Rajaban": (masuk_rajaban, keluar_rajaban, saldo_rajaban, kas_rajaban_df),
     }
-    ikon_kas = (("masjid", "mihrab"), ("buku", "buku"), ("kalender", "lentera"))
-    for kolom, (nama_kas, (_, _, saldo, _)), (ikon, ornamen) in zip(st.columns(3), saldo_kas.items(), ikon_kas):
-        with kolom:
-            kartu_saldo(nama_kas, rupiah(saldo), ikon, ornamen)
+    label_kas = {"Kas Rajaban": "Iuran PHBI"}
+    with st.container(key="saldo-dasbor"):
+        for kolom, (nama_kas, (_, _, saldo, _)), tema in zip(
+            st.columns(3, gap="small"), saldo_kas.items(), ("mosque", "book", "lantern"),
+        ):
+            with kolom:
+                kartu_saldo(label_kas.get(nama_kas, nama_kas), rupiah(saldo), tema)
 
     bagian = st.radio(
         "Bagian dashboard", ["Hari Ini", "Rincian Kas", "Pengajian", "Pengumuman"],
@@ -998,7 +1003,7 @@ if menu == "🏠 Dashboard":
     )
     if bagian == "Hari Ini":
         agenda, status = status_pengajian_terdekat()
-        kiri, kanan = st.columns([3, 2])
+        kiri, kanan = st.columns([3, 2], gap="small")
         with kiri:
             panel_salat(waktu_dashboard)
             with st.container(key="kontak-dkm"):
@@ -1020,14 +1025,16 @@ if menu == "🏠 Dashboard":
                 """, unsafe_allow_html=True)
                 mulai = agenda["mulai"]
                 selesai = agenda["selesai"]
-                tanggal_agenda = escape(f"{format_tanggal(mulai.date())} · {mulai:%H:%M}–{selesai:%H:%M} WIB")
+                tanggal_agenda = escape(format_tanggal(mulai.date()))
+                jam_agenda = f"{mulai:%H:%M}–{selesai:%H:%M} WIB"
                 pengisi = escape(str(get_setting_pengajian(agenda["nama"], "PengisiManual", agenda["pengisi"])))
-                st.markdown(f'<div class="meta-agenda">{ikon_svg("jam")} {tanggal_agenda}</div>'
+                st.markdown(f'<div class="meta-agenda">{ikon_svg("kalender")} {tanggal_agenda}</div>'
+                            f'<div class="meta-agenda">{ikon_svg("jam")} {jam_agenda}</div>'
                             f'<div class="meta-agenda">{ikon_svg("orang")} {pengisi}</div>', unsafe_allow_html=True)
                 tampilkan_waktu_dashboard(agenda["target"], status == "berjalan")
             tampilkan_papan_pengumuman(pengumuman_aktif_df)
     elif bagian == "Rincian Kas":
-        pilihan = st.selectbox("Pilih kas", list(saldo_kas))
+        pilihan = st.selectbox("Pilih kas", list(saldo_kas), format_func=lambda nama: label_kas.get(nama, nama))
         masuk, keluar, _, data = saldo_kas[pilihan]
         c1, c2 = st.columns(2)
         c1.metric("Total pemasukan", rupiah(masuk))
@@ -1197,7 +1204,7 @@ elif menu == "🏫 Kas Madrasah":
         st.dataframe(tampil.tail(50), use_container_width=True)
 
 elif menu == "🎉 Kas Rajaban":
-    st.subheader("🎉 Kas Rajaban / PHBI")
+    st.subheader("🎉 Iuran PHBI")
     st.caption("Input khusus iuran Rajaban, donasi Rajaban, dan pengeluaran acara PHBI Rajaban.")
 
     with st.form("form_kas_rajaban_v19_2"):
@@ -1207,7 +1214,7 @@ elif menu == "🎉 Kas Rajaban":
         jumlah = input_rupiah("Jumlah", key="jumlah_kas_rajaban")
         keterangan = st.text_input("Keterangan", value="Iuran PHBI Rajaban" if jenis == "Pemasukan" else "Pengeluaran PHBI Rajaban")
         petugas = st.text_input("Petugas", value="Aceng Abdul Roup", key="petugas_kas_rajaban")
-        simpan = st.form_submit_button("💾 Simpan Kas Rajaban")
+        simpan = st.form_submit_button("💾 Simpan Iuran PHBI")
 
     if simpan:
         if jumlah is None:
@@ -1225,7 +1232,7 @@ elif menu == "🎉 Kas Rajaban":
             st.error(f"Gagal menyimpan: {info}")
 
     st.divider()
-    st.markdown("### 📊 Ringkasan Kas Rajaban")
+    st.markdown("### 📊 Ringkasan Iuran PHBI")
     kas_rajaban_df = load_kas_sheet_terpisah("Kas Rajaban")
     masuk, keluar, saldo_r = hitung_kas_terpisah(kas_rajaban_df)
     c1, c2, c3 = st.columns(3)

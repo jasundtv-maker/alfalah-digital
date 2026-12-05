@@ -42,8 +42,9 @@ export function salatBerikutnya(events, now) {
 
 function tampilkanJam(root, data, setTriggerValue) {
     root.innerHTML = `<div class="jam-ganda">
-        <div class="jam-kotak"><span>${data.clock} WIB <small>Waktu Indonesia Barat</small></span><strong data-clock="wib">—</strong></div>
-        <div class="jam-kotak jam-istiwa"><span>${data.sun} WIS <small>Waktu Istiwa</small></span><strong data-clock="wis">—</strong><small data-delta></small></div>
+        <div class="jam-kotak"><i>${data.clock}</i><div><span>Waktu Indonesia Barat (WIB)</span><strong data-clock="wib">—</strong></div></div>
+        <div class="jam-kotak jam-istiwa"><i>${data.sun}</i><div><span>Waktu Istiwa (WIS)</span><strong data-clock="wis">—</strong></div>
+            <div class="selisih-jam"><small>Selisih WIB &amp; WIS</small><b data-delta>—</b></div></div>
     </div>`;
     const wib = root.querySelector('[data-clock="wib"]');
     const wis = root.querySelector('[data-clock="wis"]');
@@ -53,7 +54,7 @@ function tampilkanJam(root, data, setTriggerValue) {
         wib.textContent = formatJam.format(new Date(now)).replaceAll(".", ":");
         const selisih = offsetSaatIni(data.offsets, now);
         wis.textContent = formatJam.format(new Date(now + selisih)).replaceAll(".", ":");
-        delta.textContent = `${formatSelisih(selisih)} dari WIB`;
+        delta.textContent = formatSelisih(selisih);
         const hari = tanggalWib(now);
         if (hari > data.date && !sudahRefresh) {
             sudahRefresh = true;
@@ -69,7 +70,7 @@ function tampilkanSalat(root, data) {
             <article class="salat-berikutnya">
                 <div class="identitas-salat"><span data-next-icon>${data.clock}</span><div><small>Salat Berikutnya</small><h3 data-next>—</h3></div></div>
                 <div class="target-salat"><strong data-next-time>—</strong><small data-next-wis></small></div>
-                <p data-countdown aria-label="Hitung mundur salat berikutnya">—</p>
+                <div class="hitung-salat"><small>Menuju Azan</small><p data-countdown aria-label="Hitung mundur salat berikutnya">—</p></div>
                 <progress aria-label="Progres menuju salat berikutnya" max="100" value="0"></progress>
             </article>
             <div class="grid-salat" aria-label="Jadwal hari ini"></div>
@@ -96,7 +97,7 @@ function tampilkanSalat(root, data) {
             hariTampil = hari;
             grid.innerHTML = day.rows.map(row => `<article class="waktu-salat ${row.name.toLowerCase()}">
                 ${data.icons[row.name]}<h3>${row.name === "Terbit" ? "Terbit / Syuruq" : row.name === "Istiwa" ? "Istiwa · Kulminasi" : row.name}</h3>
-                <strong>${row.wib} <small>WIB</small></strong><small class="badge-wis">${row.wis} WIS</small><small class="status-salat"></small>
+                <div class="angka-salat"><strong>${row.wib} <small>WIB</small></strong><small class="badge-wis">${row.wis} WIS</small></div>
             </article>`).join("");
             kartu = [...grid.children];
             sumber.textContent = `${day.source} · Diperbarui ${day.updated}${day.corrected ? " · Koreksi DKM aktif" : ""}.`;
@@ -117,7 +118,8 @@ function tampilkanSalat(root, data) {
             const berikut = row.required && !lewat && row.timestamp === hasil?.next.timestamp;
             kartu[i].classList.toggle("lewat", row.required && lewat);
             kartu[i].classList.toggle("berikut", berikut);
-            kartu[i].querySelector(".status-salat").textContent = berikut ? "Berikutnya" : row.required && lewat ? "Sudah lewat" : "";
+            if (berikut) kartu[i].setAttribute("aria-current", "time");
+            else kartu[i].removeAttribute("aria-current");
         });
         const selisih = offsetSaatIni(data.offsets, now);
         const tengahHari = day.rows.find(row => row.name === "Istiwa");
