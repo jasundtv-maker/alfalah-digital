@@ -17,6 +17,9 @@ import gspread
 from google.oauth2.service_account import Credentials
 from rupiah_input import input_rupiah
 from struktur_dkm import halaman_struktur_dkm
+from dashboard_alfalah import gaya_dasbor, ikon_svg, jam_dasbor, kartu_saldo, panel_salat, tampilkan_tren_kas
+from jadwal_cianjur import pengaturan_salat, siapkan_waktu_dashboard, tampilkan_pengaturan_salat
+from waktu_salat import WIB, hijriah_perkiraan
 
 st.set_page_config(page_title="Masjid Jami Al-Falah", page_icon="🕌", layout="wide")
 
@@ -746,38 +749,11 @@ def kalender_hijriah_online(tgl):
         bulan_en = h["month"]["en"]
         bulan_id = nama_bulan_id.get(bulan_en, bulan_en)
         return f"{int(h['day'])} {bulan_id} {h['year']} H"
-    except:
-        return "1 Muharram 1448 H"
-
-@st.cache_data(ttl=1800)
-def jadwal_sholat_cianjur():
-    try:
-        url = "https://api.aladhan.com/v1/timingsByCity"
-        params = {
-            "city": "Cianjur",
-            "country": "Indonesia",
-            "method": 20
-        }
-        r = requests.get(url, params=params, timeout=10).json()
-        t = r["data"]["timings"]
-        return {
-            "Subuh": t["Fajr"][:5],
-            "Dzuhur": t["Dhuhr"][:5],
-            "Ashar": t["Asr"][:5],
-            "Maghrib": t["Maghrib"][:5],
-            "Isya": t["Isha"][:5],
-        }
-    except:
-        return {
-            "Subuh": "04:35",
-            "Dzuhur": "11:55",
-            "Ashar": "15:15",
-            "Maghrib": "17:50",
-            "Isya": "19:00",
-        }
+    except (requests.RequestException, KeyError, TypeError, ValueError):
+        return hijriah_perkiraan(tgl)
 
 def waktu_wib():
-    return datetime.utcnow() + timedelta(hours=7)
+    return datetime.now(WIB).replace(tzinfo=None)
 
 def tanggal_bawaan_kotak_amal(hari_ini):
     if hari_ini.day <= 2:
@@ -868,7 +844,7 @@ def buka_menu_admin():
 
     kredensial = sidik_kredensial_admin(username, password)
     if st.session_state.get("admin_session") == kredensial:
-        if st.sidebar.button("Keluar Admin", use_container_width=True):
+        if st.sidebar.button("Keluar Admin", key="keluar-alfalah", use_container_width=True):
             st.session_state.pop("admin_session", None)
             st.rerun()
         return
@@ -899,17 +875,6 @@ def foto_banner_masjid():
     return b64encode(hasil.getvalue()).decode("ascii")
 
 
-def tren_saldo_kas(df, tanggal):
-    hari = pd.date_range(end=tanggal, periods=7)
-    jenis = df["Jenis"]
-    perubahan = df["Jumlah"].where(jenis.eq("Pemasukan"), -df["Jumlah"])
-    tanggal_kas = pd.to_datetime(df["Tanggal"], errors="coerce").dt.normalize()
-    transaksi_kas = jenis.isin(["Pemasukan", "Pengeluaran"])
-    saldo_awal = perubahan[transaksi_kas & (tanggal_kas < hari[0])].sum()
-    harian = perubahan[transaksi_kas].groupby(tanggal_kas).sum().reindex(hari, fill_value=0)
-    return (saldo_awal + harian.cumsum()).rename("Saldo")
-
-
 def tampilkan_waktu_dashboard(target, sedang_berjalan):
     target_wib = target.replace(tzinfo=timezone(timedelta(hours=7))).isoformat()
     label = "Berakhir dalam" if sedang_berjalan else "Dimulai dalam"
@@ -935,79 +900,12 @@ def tampilkan_waktu_dashboard(target, sedang_berjalan):
     """, height=23)
 
 
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Rakkas&display=swap');
-[data-testid="stAppViewContainer"] { background: radial-gradient(ellipse at 75% 0%, #184440 0%, #082321 52%, #061c1b 100%); }
-[data-testid="stHeader"] { background: #082321d9; }
-[data-testid="stSidebar"] { background: linear-gradient(160deg, #17413c, #0b2927 55%, #103330); border-right: 1px solid #48776a; }
-[data-testid="stMainBlockContainer"] { max-width: 1480px; padding: 3.25rem 2rem 1.5rem; }
-.identitas-masjid { color: #f7db9a; border-bottom: 1px solid #a9864970; padding: 0 0 .8rem; margin: 0; }
-.identitas-masjid span { display: block; font: 700 1.4rem/1.12 Georgia,serif; margin-top: .35rem; }
-.st-key-mode-alfalah [role="radiogroup"], .st-key-menu-alfalah [role="radiogroup"] { gap: .18rem; }
-.st-key-mode-alfalah label, .st-key-menu-alfalah label { padding: .22rem .38rem; border: 1px solid transparent; border-radius: 8px; }
-.st-key-mode-alfalah label:has(input:checked), .st-key-menu-alfalah label:has(input:checked) { background: #24504a; border-color: #b99a5b; }
-.banner-masjid { position: relative; isolation: isolate; overflow: hidden; padding: clamp(1rem,2vw,1.7rem); border-radius: 16px;
-    min-height: 126px; display: flex; flex-direction: column; justify-content: center;
-    background: linear-gradient(110deg,#16423b 0%,#103530 60%,#16372f 100%); border: 1px solid #9a874e; }
-.banner-masjid::before { content: ""; position: absolute; z-index: -1; inset: 0; background:
-    linear-gradient(90deg,#153e39 3%,#123832 38%,#0d302a40 69%,#071e1930), var(--foto-masjid) right 34% / 62% auto no-repeat; }
-.banner-masjid h1 { padding: 0; margin: 0; color: #f5d99a; font: 400 clamp(1.65rem,3.6vw,3rem)/1.18 Rakkas,Georgia,serif; }
-.judul-berjalan { width: min(100%, 44rem); overflow: hidden; }
-.judul-berjalan-rel { display: flex; width: max-content; animation: geser-judul 14s linear infinite; }
-.judul-berjalan-teks {
-    flex: none; padding-inline-end: clamp(3rem,8vw,7rem); white-space: nowrap;
-    background: repeating-linear-gradient(90deg,#ff5d66 0%,#ff9c42 8%,#ffe64f 16%,#61ed79 24%,#49dcff 32%,#818dff 40%,#e481ff 46%,#ff5d66 50%) 0 50% / 200% 100%;
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 2px 3px #081b16); animation: warna-judul 7s linear infinite;
-}
-.st-key-panel-agenda h4.judul-berjalan {
-    font: 700 clamp(1.25rem,2.1vw,1.72rem)/1.25 "Playfair Display",Georgia,serif;
-    letter-spacing: -.012em;
-}
-.st-key-panel-agenda .judul-berjalan-rel { animation-duration: 17s; }
-@media (prefers-reduced-motion: no-preference) {
-    .st-key-panel-agenda h4.judul-berjalan:not(:focus-visible) {
-        mask-image: linear-gradient(to right,transparent,#000 1.1rem,#000 calc(100% - 1.4rem),transparent);
-        animation: judul-agenda-muncul .6s ease-out both;
-    }
-}
-@keyframes judul-agenda-muncul { from { opacity: 0; } to { opacity: 1; } }
-.judul-berjalan:hover .judul-berjalan-rel,
-.judul-berjalan:hover .judul-berjalan-teks,
-.judul-berjalan:focus-visible .judul-berjalan-rel,
-.judul-berjalan:focus-visible .judul-berjalan-teks { animation-play-state: paused; }
-.judul-berjalan:focus-visible { outline: 1px solid #f5d99a; outline-offset: 3px; border-radius: 4px; }
-@keyframes geser-judul { to { transform: translateX(-50%); } }
-@keyframes warna-judul { to { background-position: 100% 50%; } }
-@media (prefers-reduced-motion: reduce) {
-    .judul-berjalan-rel { width: auto; animation: none; }
-    .judul-berjalan-teks { padding: 0; white-space: normal; animation: none; }
-    .judul-berjalan-teks[aria-hidden="true"] { display: none; }
-}
-.banner-masjid p { margin: .5rem 0 0; color: #fff4df; font-size: .93rem; text-shadow: 0 1px 6px #051c18; }
-[class*="st-key-kartu-kas-"] [data-testid="stVerticalBlockBorderWrapper"],
-[class*="st-key-kartu-kas-"][data-testid="stVerticalBlock"] {
-    background: linear-gradient(135deg,#22534c,#123733 64%); border-color: #a489525e; border-radius: 12px; }
-.st-key-kartu-kas-masjid [data-testid="stMetricValue"] { color: #ffe0a0; }
-.st-key-kartu-kas-madrasah [data-testid="stMetricValue"] { color: #c6f3dc; }
-.st-key-kartu-kas-rajaban [data-testid="stMetricValue"] { color: #ffddaf; }
-[class*="st-key-kartu-kas-"] [data-testid="stMetricValue"] { font-size: clamp(1.25rem,2.15vw,2rem); }
-.st-key-panel-salat, .st-key-panel-agenda, .st-key-panel-tren { background: linear-gradient(145deg,#19443e,#102e2b); border-radius: 12px; }
-.st-key-panel-agenda[data-testid="stVerticalBlock"], .st-key-panel-agenda [data-testid="stVerticalBlock"],
-.st-key-panel-tren[data-testid="stVerticalBlock"], .st-key-panel-tren [data-testid="stVerticalBlock"] { gap: .45rem; }
-.st-key-panel-salat h4, .st-key-panel-agenda h4 { color: #f7db9a; }
-.st-key-bagian-alfalah label { border: 1px solid #51776b; background:#133833; border-radius: 999px; padding: .26rem .65rem; margin: 0 .2rem .25rem 0; }
-.st-key-bagian-alfalah label:has(input:checked) { border-color: #ebc978; background: #42604a; }
-@media (max-width: 640px) {
-    [data-testid="stMainBlockContainer"] { padding: 2.5rem 1rem 1rem; }
-    .banner-masjid::before { background: linear-gradient(90deg,#153e39e8,#0d302a75), var(--foto-masjid) center / cover; }
-}
-</style>
-""", unsafe_allow_html=True)
-
-st.sidebar.markdown('<div class="identitas-masjid">🕌<span>Masjid Jami<br>Al-Falah</span></div>', unsafe_allow_html=True)
-mode = st.sidebar.radio("Mode aplikasi", ["👥 Jamaah", "🔐 Admin"], horizontal=True, key="mode-alfalah")
+st.sidebar.markdown(f'<div class="identitas-masjid">{ikon_svg("masjid")}<span>Masjid Jami<br>Al-Falah</span></div>', unsafe_allow_html=True)
+mode = st.sidebar.radio(
+    "Mode aplikasi", ["👥 Jamaah", "🔐 Admin"], horizontal=True, key="mode-alfalah",
+    format_func=lambda pilihan: pilihan.split(" ", 1)[1],
+)
+gaya_dasbor(admin=mode == "🔐 Admin")
 menu_jamaah = ["🏠 Dashboard", "👥 Pengurus DKM", "📅 Jadwal Pengajian", "📢 Pengumuman", "📲 Share WhatsApp"]
 
 if mode == "🔐 Admin":
@@ -1015,11 +913,11 @@ if mode == "🔐 Admin":
         "🏠 Dashboard", "💰 Input Kas", "📦 Input Kotak Amal", "🏫 Kas Madrasah",
         "🎉 Kas Rajaban", "📊 Laporan Kas", "👥 Data Jamaah", "📲 WA Jamaah",
         "⚙️ Pengaturan Pengajian", *menu_jamaah[1:],
-    ], key="menu-alfalah")
+    ], key="menu-alfalah", format_func=lambda pilihan: pilihan.split(" ", 1)[1])
     buka_menu_admin()
 else:
     st.session_state.pop("admin_session", None)
-    menu = st.sidebar.radio("Menu Jamaah", menu_jamaah, key="menu-alfalah")
+    menu = st.sidebar.radio("Menu Jamaah", menu_jamaah, key="menu-alfalah", format_func=lambda pilihan: pilihan.split(" ", 1)[1])
 
 kas_df = load_kas()
 kas_madrasah_df = load_kas_sheet_terpisah("Kas Madrasah")
@@ -1032,7 +930,9 @@ LINK_APP = setting_wa_online.get("LinkApp", LINK_APP)
 GRUP_AL_BARZAJI = setting_wa_online.get("GroupBarzaji", GRUP_AL_BARZAJI)
 
 if menu == "🏠 Dashboard":
-    tanggal_wib = waktu_wib().date()
+    sekarang = datetime.now(WIB)
+    tanggal_wib = sekarang.date()
+    waktu_dashboard = siapkan_waktu_dashboard(sekarang, pengaturan_salat(load_sheet_csv))
     tanggal = escape(f"Cianjur · {format_tanggal(tanggal_wib)} · {kalender_hijriah_online(tanggal_wib)}")
     st.markdown(f"""
     <section class="banner-masjid" style="--foto-masjid:url('data:image/jpeg;base64,{foto_banner_masjid()}')">
@@ -1042,9 +942,12 @@ if menu == "🏠 Dashboard":
                 <span class="judul-berjalan-teks" aria-hidden="true">selamat datang di masjid jami al-falah</span>
             </span>
         </h1>
+        <p>Assalamu'alaikum Warahmatullahi Wabarakatuh.</p>
         <p>{tanggal}</p>
     </section>
     """, unsafe_allow_html=True)
+
+    jam_dasbor(waktu_dashboard)
 
     pemasukan = kas_df.loc[kas_df["Jenis"].eq("Pemasukan"), "Jumlah"].sum()
     pengeluaran = kas_df.loc[kas_df["Jenis"].eq("Pengeluaran"), "Jumlah"].sum()
@@ -1055,11 +958,10 @@ if menu == "🏠 Dashboard":
         "Kas Madrasah": (masuk_madrasah, keluar_madrasah, saldo_madrasah, kas_madrasah_df),
         "Kas Rajaban": (masuk_rajaban, keluar_rajaban, saldo_rajaban, kas_rajaban_df),
     }
-    ikon_kas = {"Kas Masjid": "🕌", "Kas Madrasah": "📖", "Kas Rajaban": "🗓️"}
-    for kolom, (nama_kas, (_, _, saldo, _)) in zip(st.columns(3), saldo_kas.items()):
-        key = "kartu-" + nama_kas.lower().replace(" ", "-")
-        with kolom, st.container(border=True, key=key):
-            st.metric(f"{ikon_kas[nama_kas]} {nama_kas}", rupiah(saldo))
+    ikon_kas = (("masjid", "masjid"), ("buku", "buku"), ("kalender", "lentera"))
+    for kolom, (nama_kas, (_, _, saldo, _)), (ikon, ornamen) in zip(st.columns(3), saldo_kas.items(), ikon_kas):
+        with kolom:
+            kartu_saldo(nama_kas, rupiah(saldo), ikon, ornamen)
 
     bagian = st.radio(
         "Bagian dashboard", ["Hari Ini", "Rincian Kas", "Pengajian", "Pengumuman"],
@@ -1069,20 +971,19 @@ if menu == "🏠 Dashboard":
         agenda, status = status_pengajian_terdekat()
         kiri, kanan = st.columns([3, 2])
         with kiri:
-            with st.container(border=True, key="panel-salat"):
-                st.markdown("#### 🕌 Jadwal Salat · Cianjur")
-                jadwal = jadwal_sholat_cianjur()
-                for kolom, (nama, jam) in zip(st.columns(len(jadwal)), jadwal.items()):
-                    kolom.caption(nama)
-                    kolom.markdown(f"**{jam}**")
-            st.link_button("📲 Hubungi pengurus DKM", wa_link("Assalamu'alaikum, saya ingin menghubungi pengurus DKM Masjid Jami Al-Falah."))
+            panel_salat(waktu_dashboard)
+            with st.container(key="kontak-dkm"):
+                st.link_button("Hubungi pengurus DKM", wa_link("Assalamu'alaikum, saya ingin menghubungi pengurus DKM Masjid Jami Al-Falah."))
             if not pengumuman_aktif_df.empty:
                 terbaru = pengumuman_aktif_df.iloc[-1]
                 with st.expander(f"📢 {terbaru['Judul']}"):
                     st.text(terbaru["Isi"])
         with kanan:
             with st.container(border=True, key="panel-agenda"):
-                st.caption("Sedang berlangsung" if status == "berjalan" else "Pengajian terdekat")
+                hari_ini = agenda["mulai"].date() == tanggal_wib
+                keterangan = "Sedang berlangsung" if status == "berjalan" else "Pengajian hari ini" if hari_ini else "Pengajian terdekat"
+                kelas = "judul-panel-mini agenda-hari-ini" if hari_ini else "judul-panel-mini"
+                st.markdown(f'<div class="{kelas}">{ikon_svg("kalender")} {keterangan}</div>', unsafe_allow_html=True)
                 nama_agenda = escape(agenda["nama"])
                 st.markdown(f"""
                 <h4 class="judul-berjalan" tabindex="0">
@@ -1094,15 +995,13 @@ if menu == "🏠 Dashboard":
                 """, unsafe_allow_html=True)
                 mulai = agenda["mulai"]
                 selesai = agenda["selesai"]
-                st.write(f"{format_tanggal(mulai.date())} · {mulai:%H:%M}–{selesai:%H:%M} WIB")
-                st.caption(get_setting_pengajian(agenda["nama"], "PengisiManual", agenda["pengisi"]))
+                tanggal_agenda = escape(f"{format_tanggal(mulai.date())} · {mulai:%H:%M}–{selesai:%H:%M} WIB")
+                pengisi = escape(str(get_setting_pengajian(agenda["nama"], "PengisiManual", agenda["pengisi"])))
+                st.markdown(f'<div class="meta-agenda">{ikon_svg("jam")} {tanggal_agenda}</div>'
+                            f'<div class="meta-agenda">{ikon_svg("orang")} {pengisi}</div>', unsafe_allow_html=True)
                 tampilkan_waktu_dashboard(agenda["target"], status == "berjalan")
             with st.container(border=True, key="panel-tren"):
-                st.caption("Tren Kas Masjid · 7 hari terakhir")
-                if kas_df.empty:
-                    st.info("Belum ada data kas masjid.")
-                else:
-                    st.line_chart(tren_saldo_kas(kas_df, tanggal_wib), height=108, color="#EBC978")
+                tampilkan_tren_kas(kas_df, tanggal_wib, rupiah)
     elif bagian == "Rincian Kas":
         pilihan = st.selectbox("Pilih kas", list(saldo_kas))
         masuk, keluar, _, data = saldo_kas[pilihan]
@@ -1476,34 +1375,38 @@ Pesan sudah tersedia di menu WA Jamaah."""
     st.markdown(f"[👥 Buka Grup AL-BARZAJI]({GRUP_AL_BARZAJI})")
 
 elif menu == "⚙️ Pengaturan Pengajian":
-    st.subheader("⚙️ Pengaturan Pengajian")
-    st.caption("Ganti pengisi pengajian dari dashboard tanpa membuka GitHub. Kosongkan Pengisi Manual untuk memakai rotasi otomatis.")
+    tab_pengajian, tab_salat = st.tabs(["Pengajian", "Jadwal Salat & WIS"])
+    with tab_pengajian:
+        st.subheader("⚙️ Pengaturan Pengajian")
+        st.caption("Ganti pengisi pengajian dari dashboard tanpa membuka GitHub. Kosongkan Pengisi Manual untuk memakai rotasi otomatis.")
 
-    df_set = load_setting_pengajian().copy()
-    edited = st.data_editor(
-        df_set,
-        num_rows="fixed",
-        use_container_width=True,
-        hide_index=True,
-        column_config={
-            "Kegiatan": st.column_config.TextColumn("Kegiatan", disabled=True),
-            "PengisiManual": st.column_config.TextColumn("Pengisi Manual / Pengganti"),
-            "Tempat": st.column_config.TextColumn("Tempat"),
-            "Jam": st.column_config.TextColumn("Jam"),
-            "Catatan": st.column_config.TextColumn("Catatan"),
-        },
-    )
+        df_set = load_setting_pengajian().copy()
+        edited = st.data_editor(
+            df_set,
+            num_rows="fixed",
+            use_container_width=True,
+            hide_index=True,
+            column_config={
+                "Kegiatan": st.column_config.TextColumn("Kegiatan", disabled=True),
+                "PengisiManual": st.column_config.TextColumn("Pengisi Manual / Pengganti"),
+                "Tempat": st.column_config.TextColumn("Tempat"),
+                "Jam": st.column_config.TextColumn("Jam"),
+                "Catatan": st.column_config.TextColumn("Catatan"),
+            },
+        )
 
-    if st.button("💾 Simpan Pengaturan Pengajian", use_container_width=True):
-        ok, info = simpan_setting_pengajian_google(pd.DataFrame(edited))
-        if ok:
-            st.success(info)
-            st.cache_data.clear()
-            st.rerun()
-        else:
-            st.error(f"Gagal menyimpan pengaturan: {info}")
+        if st.button("💾 Simpan Pengaturan Pengajian", use_container_width=True):
+            ok, info = simpan_setting_pengajian_google(pd.DataFrame(edited))
+            if ok:
+                st.success(info)
+                st.cache_data.clear()
+                st.rerun()
+            else:
+                st.error(f"Gagal menyimpan pengaturan: {info}")
 
-    st.info("Catatan: Pengajian Salasaan tidak mencantumkan nama ustadz di pesan WA. Syahriahan tetap manual.")
+        st.info("Catatan: Pengajian Salasaan tidak mencantumkan nama ustadz di pesan WA. Syahriahan tetap manual.")
+    with tab_salat:
+        tampilkan_pengaturan_salat(koneksi_google_sheet_write)
 
 elif menu == "👥 Pengurus DKM":
     halaman_struktur_dkm(koneksi_google_sheet_write, admin=mode == "🔐 Admin")
