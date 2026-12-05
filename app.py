@@ -1041,8 +1041,8 @@ if menu == "🏠 Dashboard":
     <section class="banner-masjid" style="--foto-masjid:url('data:image/jpeg;base64,{foto_banner_masjid()}')">
         <h1 class="judul-berjalan" tabindex="0">
             <span class="judul-berjalan-rel">
-                <span class="judul-berjalan-teks">Masjid Jami Al-Falah</span>
-                <span class="judul-berjalan-teks" aria-hidden="true">Masjid Jami Al-Falah</span>
+                <span class="judul-berjalan-teks">selamat datang di masjid jami al-falah</span>
+                <span class="judul-berjalan-teks" aria-hidden="true">selamat datang di masjid jami al-falah</span>
             </span>
         </h1>
         <p>{tanggal}</p>
