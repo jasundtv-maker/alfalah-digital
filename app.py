@@ -1,21 +1,19 @@
 import streamlit as st
-import streamlit.components.v1 as components
 import pandas as pd
 from datetime import date, datetime, timedelta, timezone
 import os
 import urllib.parse
 import requests
-import base64
+import hashlib
+import hmac
 import json
-import html
 import gspread
 from google.oauth2.service_account import Credentials
 
-st.set_page_config(page_title="APP MASJID JAMI AL-FALAH V20", page_icon="🕌", layout="wide")
+st.set_page_config(page_title="Masjid Jami Al-Falah", page_icon="🕌", layout="wide")
 
 KAS_FILE = "kas_masjid.csv"
 PENGUMUMAN_FILE = "pengumuman.csv"
-BANNER_FILE = "banner.png"
 JAMAAH_FILE = "jamaah.csv"
 CHAT_ID = "8951538688"
 LINK_APP = "https://kas-masjid-alfalah.streamlit.app"
@@ -180,6 +178,56 @@ def buat_ringkasan_masjid(df, bulan):
     return masuk, keluar, masuk - keluar
 
 
+def ringkasan_notifikasi_kas(df, tanggal):
+    awal_bulan = pd.Timestamp(tanggal).replace(day=1)
+    awal_bulan_berikutnya = awal_bulan + pd.offsets.MonthBegin(1)
+    bulan_lalu = awal_bulan - pd.Timedelta(days=1)
+
+    transaksi = df[df["Jenis"].isin(["Pemasukan", "Pengeluaran"])]
+    tanggal_transaksi = transaksi["Tanggal"].map(
+        lambda nilai: pd.to_datetime(nilai, unit="D", origin="1899-12-30")
+        if isinstance(nilai, (int, float))
+        else pd.to_datetime(nilai, errors="coerce")
+    )
+    jumlah = pd.to_numeric(transaksi["Jumlah"], errors="coerce")
+    if tanggal_transaksi.isna().any() or jumlah.isna().any():
+        raise ValueError("Ada transaksi dengan tanggal atau jumlah yang tidak valid.")
+
+    pemasukan = transaksi["Jenis"].eq("Pemasukan")
+    sebelum_bulan = tanggal_transaksi < awal_bulan
+    bulan_ini = (tanggal_transaksi >= awal_bulan) & (tanggal_transaksi < awal_bulan_berikutnya)
+    saldo_lalu = jumlah[sebelum_bulan & pemasukan].sum() - jumlah[sebelum_bulan & ~pemasukan].sum()
+    masuk = jumlah[bulan_ini & pemasukan].sum()
+    keluar = jumlah[bulan_ini & ~pemasukan].sum()
+    rincian = transaksi.loc[bulan_ini].assign(
+        Tanggal=tanggal_transaksi[bulan_ini], Jumlah=jumlah[bulan_ini]
+    ).sort_values("Tanggal", kind="stable")
+    baris = [
+        f"📊 Ringkasan Kas Masjid {awal_bulan:%m/%Y}",
+        f"Saldo akhir bulan lalu ({bulan_lalu:%m/%Y}): {rupiah(saldo_lalu)}",
+    ]
+    saldo = saldo_lalu
+    if rincian.empty:
+        baris.append("\nBelum ada transaksi untuk periode ini.")
+    for transaksi_kas in rincian.itertuples(index=False):
+        kategori = str(transaksi_kas.Kategori or "").strip()
+        keterangan = str(transaksi_kas.Keterangan or "").strip()
+        deskripsi = " — ".join(teks for teks in (kategori, keterangan) if teks)
+        judul = " — ".join(teks for teks in (transaksi_kas.Jenis, deskripsi) if teks)
+        perubahan = transaksi_kas.Jumlah if transaksi_kas.Jenis == "Pemasukan" else -transaksi_kas.Jumlah
+        tanda = "+" if perubahan >= 0 else "−"
+        saldo_baru = saldo + perubahan
+        baris.append(f"\n{transaksi_kas.Tanggal:%d/%m/%Y} | {judul}")
+        baris.append(f"{rupiah(saldo)} {tanda} {rupiah(abs(perubahan))} = {rupiah(saldo_baru)}")
+        saldo = saldo_baru
+    baris.extend([
+        f"\nTotal pemasukan bulan ini: {rupiah(masuk)}",
+        f"Total pengeluaran bulan ini: {rupiah(keluar)}",
+        f"Saldo akhir periode: {rupiah(saldo)}",
+    ])
+    return "\n".join(baris)
+
+
 def buat_teks_laporan_3_kas(kas_masjid_df, kas_madrasah_df, kas_rajaban_df, bulan):
     """Satu pesan WA berisi 3 laporan: Kas Masjid, Kas Madrasah, dan Rajaban."""
     masuk_masjid, keluar_masjid, saldo_masjid = buat_ringkasan_masjid(kas_masjid_df, bulan)
@@ -266,9 +314,6 @@ def filter_pengumuman_aktif(df):
 
     hasil = hasil[permanen | belum_expired].drop(columns=["TanggalParse"], errors="ignore")
     return hasil[KOLOM_PENGUMUMAN]
-
-def bersihkan_html(teks):
-    return html.escape(str(teks)).replace("\n", "<br>")
 
 def init_jamaah():
     if not os.path.exists(JAMAAH_FILE):
@@ -527,44 +572,6 @@ Wassalamu'alaikum Warahmatullahi Wabarakatuh.
 
 🕌 DKM Masjid Jami Al-Falah"""
 
-def banner_base64():
-    if os.path.exists(BANNER_FILE):
-        with open(BANNER_FILE, "rb") as f:
-            return base64.b64encode(f.read()).decode()
-    return None
-
-def tampilkan_banner_premium(tanggal_wib, hijriah_text):
-    img64 = banner_base64()
-    if img64:
-        st.markdown(f"""
-        <div style="
-            position:relative;
-            height:240px;
-            border-radius:28px;
-            border:3px solid #FFD700;
-            background-image:linear-gradient(rgba(0,0,0,.20),rgba(0,0,0,.55)),url('data:image/png;base64,{img64}');
-            background-size:cover;
-            background-position:center;
-            box-shadow:0 0 32px rgba(255,215,0,.85);
-            overflow:hidden;
-            margin-bottom:18px;
-        ">
-            <div style="position:absolute;left:0;right:0;bottom:0;padding:22px;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.72));">
-                <div style="color:#FFD700;font-size:44px;font-weight:950;text-shadow:0 0 12px #FFD700,0 0 28px #00ff66;">🕌 MASJID JAMI AL-FALAH</div>
-                <div style="color:white;font-size:20px;font-weight:850;">Smart Masjid Digital • Kas • Jadwal Pengajian • Pengumuman</div>
-                <div style="display:inline-block;margin-top:10px;background:#020617;color:#00ff66;border:2px solid #FFD700;border-radius:14px;padding:9px 16px;font-weight:900;box-shadow:0 0 18px rgba(255,215,0,.75);">📅 {format_tanggal(tanggal_wib)} &nbsp; | &nbsp; 🌙 {hijriah_text}</div>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-    else:
-        st.markdown(f"""
-        <div style="background:linear-gradient(135deg,#011c16,#064e3b,#022c22);padding:24px;border-radius:24px;text-align:center;border:2px solid #FFD700;box-shadow:0 0 28px rgba(255,215,0,.7);margin-bottom:18px;">
-            <div style="color:#FFD700;font-size:42px;font-weight:950;text-shadow:0 0 14px #FFD700;">🕌 MASJID JAMI AL-FALAH</div>
-            <div style="color:white;font-size:18px;font-weight:800;">Smart Masjid Digital • Kas • Jadwal Pengajian • Pengumuman</div>
-            <div style="display:inline-block;margin-top:10px;background:#020617;color:#00ff66;border:2px solid #FFD700;border-radius:14px;padding:9px 16px;font-weight:900;">📅 {format_tanggal(tanggal_wib)} &nbsp; | &nbsp; 🌙 {hijriah_text}</div>
-        </div>
-        """, unsafe_allow_html=True)
-
 def wa_link(text):
     return "https://wa.me/?text=" + urllib.parse.quote(text)
 
@@ -579,10 +586,44 @@ def kirim_telegram(pesan):
         return False
     try:
         url = f"https://api.telegram.org/bot{token}/sendMessage"
-        requests.post(url, json={"chat_id": CHAT_ID, "text": pesan}, timeout=10)
-        return True
+        respons = requests.post(url, json={"chat_id": CHAT_ID, "text": pesan}, timeout=10)
+        return respons.ok and respons.json().get("ok") is True
     except:
         return False
+
+
+def kirim_laporan_telegram(pesan):
+    # Batasi tiap bagian agar aman untuk panjang pesan Telegram, termasuk emoji.
+    batas = 2000
+    while len(pesan) > batas:
+        akhir = pesan.rfind("\n", 0, batas + 1)
+        if akhir <= 0:
+            akhir = batas
+        if not kirim_telegram(pesan[:akhir]):
+            return False
+        pesan = pesan[akhir:].lstrip("\n")
+    return kirim_telegram(pesan)
+
+
+def kirim_notifikasi_pemasukan_kas(ws, tanggal, pesan):
+    ringkasan_tersedia = True
+    try:
+        data = ws.get_all_records(value_render_option="UNFORMATTED_VALUE")
+        ringkasan = ringkasan_notifikasi_kas(pd.DataFrame(data, columns=KOLOM_KAS), tanggal)
+    except Exception:
+        ringkasan_tersedia = False
+        ringkasan = "Ringkasan kas belum bisa dihitung dari Google Sheet."
+
+    return kirim_laporan_telegram(f"{pesan}\n\n{ringkasan}"), ringkasan_tersedia
+
+
+def tampilkan_status_notifikasi_kas(terkirim, ringkasan_tersedia):
+    if not terkirim:
+        st.warning("Transaksi sudah disimpan, tetapi pengiriman notifikasi Telegram belum lengkap.")
+    elif not ringkasan_tersedia:
+        st.warning("Notifikasi transaksi terkirim, tetapi ringkasan kas belum bisa dihitung.")
+    else:
+        st.rerun()
 
 
 def ambil_secret(nama, default=""):
@@ -867,6 +908,12 @@ def jadwal_sholat_cianjur():
 def waktu_wib():
     return datetime.utcnow() + timedelta(hours=7)
 
+def tanggal_bawaan_kotak_amal(hari_ini):
+    if hari_ini.day <= 2:
+        return hari_ini.replace(day=1) - timedelta(days=1)
+    return hari_ini
+
+
 def daftar_agenda_terdekat():
     sekarang = waktu_wib()
     agenda = []
@@ -934,545 +981,156 @@ def status_pengajian_terdekat():
     agenda[0]["target"] = agenda[0]["mulai"]
     return agenda[0], "menunggu"
 
+def sidik_kredensial_admin(username, password):
+    data = json.dumps([username, password], ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(data).hexdigest()
+
+
+def buka_menu_admin():
+    username = str(ambil_secret("ADMIN_USERNAME") or "").strip()
+    password = str(ambil_secret("ADMIN_PASSWORD") or "")
+    if not username or not password:
+        st.session_state.pop("admin_session", None)
+        st.header("Masuk Admin")
+        st.info("Akses admin belum diatur. Isi ADMIN_USERNAME dan ADMIN_PASSWORD di Streamlit Secrets.")
+        st.stop()
+
+    kredensial = sidik_kredensial_admin(username, password)
+    if st.session_state.get("admin_session") == kredensial:
+        if st.sidebar.button("Keluar Admin", use_container_width=True):
+            st.session_state.pop("admin_session", None)
+            st.rerun()
+        return
+
+    st.session_state.pop("admin_session", None)
+    st.header("Masuk Admin")
+    kolom, _ = st.columns([1, 2])
+    with kolom, st.form("login_admin", clear_on_submit=True):
+        nama_input = st.text_input("Username", autocomplete="username")
+        sandi_input = st.text_input("Password", type="password", autocomplete="current-password")
+        masuk = st.form_submit_button("Masuk", type="primary", use_container_width=True)
+
+    if masuk:
+        calon = sidik_kredensial_admin(nama_input.strip(), sandi_input)
+        if hmac.compare_digest(calon, kredensial):
+            st.session_state["admin_session"] = kredensial
+            st.rerun()
+        st.error("Username atau password salah.")
+    st.stop()
+
+
+st.markdown("""
+<style>
+[data-testid="stMainBlockContainer"] { padding-top: 2.25rem; padding-bottom: 1.5rem; }
+[data-testid="stMetric"] { min-width: 0; }
+@media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"] { padding: 2.5rem 1rem 1rem; }
+}
+</style>
+""", unsafe_allow_html=True)
+
+st.sidebar.title("Masjid Jami Al-Falah")
+mode = st.sidebar.radio("Mode aplikasi", ["👥 Jamaah", "🔐 Admin"], horizontal=True)
+menu_jamaah = ["🏠 Dashboard", "👥 Pengurus DKM", "📅 Jadwal Pengajian", "📢 Pengumuman", "📲 Share WhatsApp"]
+
+if mode == "🔐 Admin":
+    buka_menu_admin()
+    menu = st.sidebar.selectbox("Menu Admin", [
+        "🏠 Dashboard", "💰 Input Kas", "📦 Input Kotak Amal", "🏫 Kas Madrasah",
+        "🎉 Kas Rajaban", "📊 Laporan Kas", "👥 Data Jamaah", "📲 WA Jamaah",
+        "⚙️ Pengaturan Pengajian", *menu_jamaah[1:],
+    ])
+else:
+    st.session_state.pop("admin_session", None)
+    menu = st.sidebar.selectbox("Menu Jamaah", menu_jamaah)
+
 kas_df = load_kas()
 kas_madrasah_df = load_kas_sheet_terpisah("Kas Madrasah")
 kas_rajaban_df = load_kas_sheet_terpisah("Kas Rajaban")
 pengumuman_df = load_pengumuman()
 pengumuman_aktif_df = filter_pengumuman_aktif(pengumuman_df)
 
-# Setting dari Google Sheet jika tersedia
 setting_wa_online = load_setting_wa()
 LINK_APP = setting_wa_online.get("LinkApp", LINK_APP)
 GRUP_AL_BARZAJI = setting_wa_online.get("GroupBarzaji", GRUP_AL_BARZAJI)
 
-wib = waktu_wib()
-tanggal_wib = wib.date()
-hijriah_text = kalender_hijriah_online(tanggal_wib)
-sholat = jadwal_sholat_cianjur()
-
-st.sidebar.title("🕌 APP AL-FALAH V20")
-
-mode = st.sidebar.radio("Mode Aplikasi", ["👥 Jamaah", "🔐 Admin"])
-
-if mode == "🔐 Admin":
-    menu = st.sidebar.radio(
-        "Menu Admin",
-        ["🏠 Dashboard", "💰 Input Kas", "📦 Input Kotak Amal", "🏫 Kas Madrasah", "🎉 Kas Rajaban", "📊 Laporan Kas", "👥 Data Jamaah", "📲 WA Jamaah", "⚙️ Pengaturan Pengajian", "👥 Pengurus DKM", "📅 Jadwal Pengajian", "📢 Pengumuman", "📲 Share WhatsApp"]
-    )
-else:
-    menu = st.sidebar.radio(
-        "Menu Jamaah",
-        ["🏠 Dashboard", "👥 Pengurus DKM", "📅 Jadwal Pengajian", "📢 Pengumuman", "📲 Share WhatsApp"]
-    )
-
 if menu == "🏠 Dashboard":
+    tanggal_wib = waktu_wib().date()
+    st.title("Masjid Jami Al-Falah")
+    st.caption(f"Cianjur · {format_tanggal(tanggal_wib)} · {kalender_hijriah_online(tanggal_wib)}")
 
-    st.markdown("""
-    <style>
-    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800;900&display=swap');
-
-html, body, [class*="css"] {
-    font-family: 'Poppins', sans-serif !important;
-}
-
-h1, h2, h3 {
-    font-family: 'Poppins', sans-serif !important;
-    font-weight: 900 !important;
-    letter-spacing: .3px;
-}
-
-[data-testid="stMetricValue"] {
-    font-family: 'Poppins', sans-serif !important;
-    font-weight: 900 !important;
-    color: #064e3b !important;
-    text-shadow: 0 0 8px rgba(255,215,0,.35);
-}
-
-[data-testid="stMetricLabel"] {
-    font-family: 'Poppins', sans-serif !important;
-    font-weight: 800 !important;
-    color: #3b3b3b !important;
-}
-
-.led-text {
-    font-family: 'Poppins', sans-serif !important;
-}
-    @keyframes glowPulse {
-        0% { text-shadow:0 0 6px #FFD700,0 0 12px #FFD700; }
-        50% { text-shadow:0 0 15px #FFD700,0 0 35px #FFD700,0 0 65px #00ff99; }
-        100% { text-shadow:0 0 6px #FFD700,0 0 12px #FFD700; }
-    }
-
-    @keyframes lampBlink {
-        0%,100% { opacity:1; box-shadow:0 0 20px #FFD700; }
-        50% { opacity:.35; box-shadow:0 0 4px #FFD700; }
-    }
-
-    @keyframes borderGlow {
-        0% { box-shadow:0 0 18px rgba(255,215,0,.45); }
-        50% { box-shadow:0 0 40px rgba(255,215,0,.95), 0 0 70px rgba(0,255,120,.25); }
-        100% { box-shadow:0 0 18px rgba(255,215,0,.45); }
-    }
-
-    .premium-hero {
-        background:
-        radial-gradient(circle at top left, rgba(255,215,0,.22), transparent 30%),
-        radial-gradient(circle at top right, rgba(0,255,120,.18), transparent 35%),
-        linear-gradient(135deg,#011c16,#064e3b,#022c22);
-        padding:38px;
-        border-radius:30px;
-        text-align:center;
-        border:2px solid #FFD700;
-        margin-bottom:24px;
-        animation:borderGlow 3s infinite;
-    }
-
-    .premium-title {
-        color:#FFD700;
-        font-size:56px;
-        font-weight:950;
-        animation:glowPulse 2.4s infinite;
-        margin-bottom:8px;
-    }
-
-    .premium-subtitle {
-        color:#fef9c3;
-        font-size:24px;
-        font-weight:800;
-    }
-
-    .premium-address {
-        color:#ecfdf5;
-        font-size:17px;
-        margin-top:10px;
-    }
-
-    .lamp {
-        display:inline-block;
-        width:14px;
-        height:14px;
-        margin:0 7px;
-        border-radius:50%;
-        background:#FFD700;
-        animation:lampBlink 1.3s infinite;
-    }
-
-    .premium-chip {
-        background:#020617;
-        color:#00ff66;
-        display:inline-block;
-        padding:13px 20px;
-        border-radius:16px;
-        border:2px solid #FFD700;
-        margin-top:18px;
-        font-size:19px;
-        font-weight:900;
-        box-shadow:0 0 18px rgba(255,215,0,.7);
-    }
-
-    .led-box {
-        background:#020617;
-        border:3px solid #FFD700;
-        border-radius:18px;
-        padding:13px;
-        margin-bottom:22px;
-        box-shadow:0 0 22px rgba(255,215,0,.75), inset 0 0 20px rgba(0,255,102,.18);
-    }
-
-    .led-text {
-        color:#00ff66;
-        font-size:23px;
-        font-weight:950;
-        letter-spacing:1px;
-        text-shadow:0 0 6px #00ff66,0 0 14px #00ff66,0 0 28px #00ff66;
-    }
-
-    .prayer-card {
-        background:linear-gradient(135deg,#022c22,#064e3b);
-        color:white;
-        border:2px solid #FFD700;
-        border-radius:18px;
-        padding:18px;
-        text-align:center;
-        box-shadow:0 0 18px rgba(255,215,0,.35);
-        margin-bottom:12px;
-    }
-
-    .prayer-time {
-        color:#00ff66;
-        font-size:28px;
-        font-weight:950;
-        text-shadow:0 0 10px #00ff66;
-    }
-
-    .wa-button {
-        display:block;
-        background:linear-gradient(135deg,#16a34a,#22c55e);
-        color:white !important;
-        padding:16px;
-        border-radius:18px;
-        text-align:center;
-        font-size:22px;
-        font-weight:900;
-        text-decoration:none;
-        box-shadow:0 0 18px rgba(34,197,94,.45);
-        margin-top:10px;
-    }
-    </style>
-    """, unsafe_allow_html=True)
-
-    tampilkan_banner_premium(tanggal_wib, hijriah_text)
-
-    components.html("""
-    <div style="
-        background:#020617;
-        border:3px solid #FFD700;
-        color:#00ff66;
-        padding:14px;
-        border-radius:18px;
-        text-align:center;
-        font-size:34px;
-        font-weight:950;
-        box-shadow:0 0 25px rgba(255,215,0,.8), inset 0 0 22px rgba(0,255,102,.18);
-        margin-bottom:18px;
-        font-family:Arial;
-    ">
-        🕒 <span id="jam"></span> WIB
-    </div>
-
-    <script>
-    function updateClock(){
-        const now = new Date();
-        const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-        const wib = new Date(utc + (7 * 60 * 60 * 1000));
-        let h = String(wib.getHours()).padStart(2,'0');
-        let m = String(wib.getMinutes()).padStart(2,'0');
-        let s = String(wib.getSeconds()).padStart(2,'0');
-        document.getElementById("jam").innerHTML = h + ":" + m + ":" + s;
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
-    </script>
-    """, height=95)
-
-    running_text = "📢 Selamat datang di APP MASJID JAMI AL-FALAH\nJadwal pengajian, kas masjid, pengurus, dan pengumuman dapat dilihat langsung di dashboard ini."
-    if not pengumuman_aktif_df.empty:
-        terakhir = pengumuman_aktif_df.tail(1).iloc[0]
-        running_text = f"📢 PENGUMUMAN TERBARU\n\n{terakhir['Judul']}\n\n{terakhir['Isi']}"
-
-    running_html = bersihkan_html(running_text)
-    components.html(f"""
-    <div style="
-        height:190px;
-        background:#020617;
-        border:3px solid #FFD700;
-        border-radius:18px;
-        padding:0 18px;
-        margin-bottom:22px;
-        overflow:hidden;
-        box-shadow:0 0 22px rgba(255,215,0,.75), inset 0 0 20px rgba(0,255,102,.18);
-        position:relative;
-        font-family:Arial, sans-serif;
-    ">
-        <div style="
-            position:absolute;
-            left:0;
-            right:0;
-            top:0;
-            padding:10px 16px;
-            text-align:center;
-            color:#FFD700;
-            font-size:20px;
-            font-weight:900;
-            background:linear-gradient(180deg,#020617 60%,rgba(2,6,23,.75));
-            z-index:2;
-            text-shadow:0 0 10px #FFD700;
-        ">📢 INFO MASJID AL-FALAH</div>
-
-        <div class="vertical-text">
-            {running_html}
-        </div>
-    </div>
-
-    <style>
-    .vertical-text {{
-        position:absolute;
-        width:100%;
-        left:0;
-        padding:0 22px;
-        box-sizing:border-box;
-        color:#00ff66;
-        font-size:24px;
-        font-weight:900;
-        line-height:1.55;
-        text-align:center;
-        text-shadow:0 0 6px #00ff66,0 0 16px #00ff66;
-        animation: naikPelan 18s linear infinite;
-        white-space:normal;
-    }}
-    @keyframes naikPelan {{
-        0% {{ transform: translateY(175px); }}
-        100% {{ transform: translateY(-115%); }}
-    }}
-    </style>
-    """, height=215)
-
-    agenda_status, status_pengajian = status_pengajian_terdekat()
-    target_js = agenda_status["target"].strftime("%Y-%m-%dT%H:%M:%S")
-
-    if status_pengajian == "berjalan":
-        judul_countdown = "🟢 Pengajian Sedang Berjalan"
-        teks_target = "Berakhir dalam:"
-        waktu_tampil = agenda_status["selesai"]
-    else:
-        judul_countdown = "⏳ Pengajian Terdekat"
-        teks_target = "Dimulai dalam:"
-        waktu_tampil = agenda_status["mulai"]
-
-    st.markdown("## ⏳ Status Pengajian Terdekat")
-    components.html(f"""
-    <div style="
-        background:linear-gradient(135deg,#020617,#064e3b);
-        border:3px solid #FFD700;
-        border-radius:20px;
-        padding:22px;
-        text-align:center;
-        color:white;
-        box-shadow:0 0 22px rgba(255,215,0,.65);
-        font-family:Arial;
-    ">
-        <div style="font-size:24px;font-weight:bold;color:#FFD700;">{judul_countdown}</div>
-        <div style="font-size:23px;font-weight:bold;color:#00ff66;margin-top:8px;">{agenda_status['nama']}</div>
-        <div style="font-size:18px;margin-top:6px;">{format_tanggal(waktu_tampil.date())} - {waktu_tampil.strftime('%H:%M')} WIB</div>
-        <div style="font-size:16px;margin-top:5px;">👳 Pengisi: {agenda_status['pengisi']}</div>
-        <div style="font-size:18px;margin-top:12px;color:#fef3c7;">{teks_target}</div>
-        <div id="countdown" style="font-size:36px;font-weight:900;color:#00ff66;margin-top:6px;text-shadow:0 0 12px #00ff66;"></div>
-    </div>
-    <script>
-    const target = new Date("{target_js}+07:00").getTime();
-    function updateCountdown(){{
-        const now = new Date().getTime();
-        let diff = target - now;
-        if(diff < 0){{
-            location.reload();
-            return;
-        }}
-        const days = Math.floor(diff / (1000*60*60*24));
-        const hours = Math.floor((diff % (1000*60*60*24)) / (1000*60*60));
-        const minutes = Math.floor((diff % (1000*60*60)) / (1000*60));
-        const seconds = Math.floor((diff % (1000*60)) / 1000);
-        document.getElementById("countdown").innerHTML =
-            days + " Hari  " + hours + " Jam  " + minutes + " Menit  " + seconds + " Detik";
-    }}
-    setInterval(updateCountdown, 1000);
-    updateCountdown();
-    </script>
-    """, height=300)
-
-    st.divider()
-
-    pemasukan = kas_df[kas_df["Jenis"] == "Pemasukan"]["Jumlah"].sum()
-    pengeluaran = kas_df[kas_df["Jenis"] == "Pengeluaran"]["Jumlah"].sum()
-    saldo = pemasukan - pengeluaran
-    total_kotak_amal = kas_df[kas_df["Kategori"] == "Kotak Amal"]["Jumlah"].sum()
-    jumlah_buka_kotak = len(kas_df[kas_df["Kategori"] == "Kotak Amal"])
-
+    pemasukan = kas_df.loc[kas_df["Jenis"].eq("Pemasukan"), "Jumlah"].sum()
+    pengeluaran = kas_df.loc[kas_df["Jenis"].eq("Pengeluaran"), "Jumlah"].sum()
     masuk_madrasah, keluar_madrasah, saldo_madrasah = hitung_kas_terpisah(kas_madrasah_df)
     masuk_rajaban, keluar_rajaban, saldo_rajaban = hitung_kas_terpisah(kas_rajaban_df)
-
-    st.markdown("## 📊 Ringkasan Laporan")
-    st.caption("Saldo akhir tampil ringkas. Klik laporan lengkap di bawah kartu untuk membuka rincian.")
-
-    st.markdown("""
-    <style>
-    .finance-card-premium {
-        min-height: 215px;
-        border-radius: 26px;
-        padding: 24px;
-        color: white;
-        position: relative;
-        overflow: hidden;
-        box-shadow: 0 18px 45px rgba(2, 6, 23, .22);
-        border: 1px solid rgba(255,255,255,.34);
-        margin-bottom: 12px;
+    saldo_kas = {
+        "Kas Masjid": (pemasukan, pengeluaran, pemasukan - pengeluaran, kas_df),
+        "Kas Madrasah": (masuk_madrasah, keluar_madrasah, saldo_madrasah, kas_madrasah_df),
+        "Kas Rajaban": (masuk_rajaban, keluar_rajaban, saldo_rajaban, kas_rajaban_df),
     }
-    .finance-card-premium::before {
-        content: "";
-        position: absolute;
-        width: 180px;
-        height: 180px;
-        right: -60px;
-        top: -60px;
-        background: rgba(255,255,255,.16);
-        border-radius: 50%;
-    }
-    .finance-card-title {
-        font-size: 20px;
-        font-weight: 950;
-        letter-spacing: .3px;
-        position: relative;
-        z-index: 2;
-    }
-    .finance-card-label {
-        margin-top: 18px;
-        font-size: 13px;
-        font-weight: 800;
-        opacity: .88;
-        position: relative;
-        z-index: 2;
-    }
-    .finance-card-value {
-        margin-top: 4px;
-        font-size: 34px;
-        line-height: 1.1;
-        font-weight: 950;
-        text-shadow: 0 4px 18px rgba(0,0,0,.35);
-        position: relative;
-        z-index: 2;
-    }
-    .finance-card-premium:hover {
-        transform: translateY(-3px);
-        transition: all .25s ease;
-        box-shadow: 0 22px 55px rgba(2, 6, 23, .30);
-    }
-    </style>
-    """, unsafe_allow_html=True)
+    for kolom, (nama_kas, (_, _, saldo, _)) in zip(st.columns(3), saldo_kas.items()):
+        with kolom, st.container(border=True):
+            st.metric(nama_kas, rupiah(saldo))
 
-    def kartu_laporan_premium(judul, saldo_akhir, warna1, warna2, ikon):
-        st.markdown(f"""
-        <div class="finance-card-premium" style="background:linear-gradient(135deg,{warna1},{warna2});">
-            <div class="finance-card-title">{ikon} {judul}</div>
-            <div class="finance-card-label">Saldo akhir saat ini</div>
-            <div class="finance-card-value">{rupiah(saldo_akhir)}</div>
-            <div style="margin-top:22px;font-size:13px;font-weight:850;opacity:.88;position:relative;z-index:2;">Klik tombol laporan lengkap di bawah kartu.</div>
-        </div>
-        """, unsafe_allow_html=True)
-
-    k1, k2, k3 = st.columns(3)
-    with k1:
-        kartu_laporan_premium("Laporan Kas Masjid", saldo, "#052e16", "#16a34a", "💰")
-        with st.expander("📋 Klik Laporan Lengkap →", expanded=False):
-            st.metric("Saldo Kas Masjid", rupiah(saldo))
-            st.metric("Total Pemasukan", rupiah(pemasukan))
-            st.metric("Total Pengeluaran", rupiah(pengeluaran))
-            tampil = kas_df.tail(20).copy()
-            if not tampil.empty:
-                tampil["Jumlah"] = tampil["Jumlah"].apply(rupiah)
-                st.dataframe(tampil, use_container_width=True)
-            else:
-                st.info("Belum ada data kas masjid.")
-
-    with k2:
-        kartu_laporan_premium("Laporan Kas Madrasah", saldo_madrasah, "#1e1b4b", "#06b6d4", "🏫")
-        with st.expander("📋 Klik Laporan Lengkap →", expanded=False):
-            st.metric("Saldo Kas Madrasah", rupiah(saldo_madrasah))
-            st.metric("Total Pemasukan Madrasah", rupiah(masuk_madrasah))
-            st.metric("Total Pengeluaran Madrasah", rupiah(keluar_madrasah))
-            if not kas_madrasah_df.empty:
-                khusus_tampil = kas_madrasah_df.tail(20).copy()
-                khusus_tampil["Masuk"] = khusus_tampil["Masuk"].apply(rupiah)
-                khusus_tampil["Keluar"] = khusus_tampil["Keluar"].apply(rupiah)
-                st.dataframe(khusus_tampil, use_container_width=True)
-            else:
-                st.info("Belum ada data kas madrasah.")
-
-    with k3:
-        kartu_laporan_premium("Laporan Iuran Rajaban", saldo_rajaban, "#7c2d12", "#f97316", "🎉")
-        with st.expander("📋 Klik Laporan Lengkap →", expanded=False):
-            st.metric("Saldo Dana Rajaban", rupiah(saldo_rajaban))
-            st.metric("Total Iuran Masuk", rupiah(masuk_rajaban))
-            st.metric("Total Pengeluaran", rupiah(keluar_rajaban))
-            if not kas_rajaban_df.empty:
-                rajaban_tampil = kas_rajaban_df.tail(20).copy()
-                rajaban_tampil["Masuk"] = rajaban_tampil["Masuk"].apply(rupiah)
-                rajaban_tampil["Keluar"] = rajaban_tampil["Keluar"].apply(rupiah)
-                st.dataframe(rajaban_tampil, use_container_width=True)
-            else:
-                st.info("Belum ada data iuran Rajaban.")
-
-    st.divider()
-
-    tgl_salasaan = tanggal_berikutnya(0)
-    tgl_rabu = tanggal_berikutnya(1)
-    ustadz_rabu_default = pengajian_malam_rabu[index_rotasi_rabu(tgl_rabu)]
-    ustadz_rabu = get_setting_pengajian("Pengajian Malam Rebo", "PengisiManual", ustadz_rabu_default)
-    tgl_senin = tanggal_berikutnya(0)
-    ustadz_senin_default = pengajian_senin[index_rotasi_senin(tgl_senin)]
-    ustadz_senin = get_setting_pengajian("Pengajian Senenan Ibu-Ibu", "PengisiManual", ustadz_senin_default)
-
-    st.markdown("## 📌 Jadwal Kegiatan Rutin Pekanan")
-    a, b, c = st.columns(3)
-
-    with a:
-        st.markdown(f"""
-        <div style="background:#ecfeff;border:1px solid #06b6d4;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-            <h3>📖 Pengajian Salasaan</h3>
-            <p><b>📅 Tanggal:</b> {format_tanggal(tgl_salasaan)}</p>
-            <p><b>🕢 Waktu:</b> Ba'da Isya</p>
-            <p><b>📍 Tempat:</b> Madrasah Al-Mutmainnah</p>
-            <p style="font-size:14px;color:#374151;">Pengumuman otomatis: Senin pukul 16.00 WIB.</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with b:
-        st.markdown(f"""
-        <div style="background:#f0fdf4;border:1px solid #22c55e;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-            <h3>🕌 Pengajian Malam Rebo</h3>
-            <p><b>📅 Tanggal:</b> {format_tanggal(tgl_rabu)}</p>
-            <p><b>🕢 Waktu:</b> 19:30 - 21:30 WIB</p>
-            <p><b>👳 Pengisi:</b> {ustadz_rabu}</p>
-            <p style="font-size:14px;color:#374151;">Pengisi bisa diganti dari menu ⚙️ Pengaturan Pengajian.</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with c:
-        st.markdown(f"""
-        <div style="background:#fffbeb;border:1px solid #f59e0b;padding:24px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-            <h3>🌸 Pengajian Senenan Ibu-Ibu</h3>
-            <p><b>📅 Tanggal:</b> {format_tanggal(tgl_senin)}</p>
-            <p><b>🕢 Waktu:</b> 07:30 - 09:00 WIB</p>
-            <p><b>👳 Pengisi:</b> {ustadz_senin}</p>
-            <p style="font-size:14px;color:#374151;">Pengumuman otomatis: Minggu pukul 20.00 WIB.</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    st.markdown("""
-    <div style="background:#eff6ff;border:1px solid #3b82f6;padding:22px;border-radius:22px;margin-top:18px;box-shadow:0 6px 18px rgba(0,0,0,.10);">
-        <h3>🤲 Syahriahan Sholawat</h3>
-        <p><b>Status:</b> Manual dari menu Pengumuman / Share WhatsApp.</p>
-        <p><b>Tempat:</b> Masjid Jami Al-Falah</p>
-        <p style="font-size:14px;color:#374151;">Syahriahan tidak dijadwalkan otomatis agar tidak salah tanggal. Admin dapat mengirim pengumuman manual saat diperlukan.</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.divider()
-
-    st.subheader("📞 Hubungi Pengurus DKM")
-    teks_wa_admin = "Assalamu'alaikum, saya ingin menghubungi pengurus DKM Masjid Jami Al-Falah."
-    st.markdown(f"<a class='wa-button' href='{wa_link(teks_wa_admin)}' target='_blank'>📲 Hubungi DKM via WhatsApp</a>", unsafe_allow_html=True)
-
-    st.divider()
-
-    st.divider()
-
-    st.markdown("## 🕌 Jadwal Sholat Hari Ini - Cianjur")
-    s1, s2, s3, s4, s5 = st.columns(5)
-    with s1:
-        st.markdown(f"<div class='prayer-card'><h3>Subuh</h3><div class='prayer-time'>{sholat['Subuh']}</div></div>", unsafe_allow_html=True)
-    with s2:
-        st.markdown(f"<div class='prayer-card'><h3>Dzuhur</h3><div class='prayer-time'>{sholat['Dzuhur']}</div></div>", unsafe_allow_html=True)
-    with s3:
-        st.markdown(f"<div class='prayer-card'><h3>Ashar</h3><div class='prayer-time'>{sholat['Ashar']}</div></div>", unsafe_allow_html=True)
-    with s4:
-        st.markdown(f"<div class='prayer-card'><h3>Maghrib</h3><div class='prayer-time'>{sholat['Maghrib']}</div></div>", unsafe_allow_html=True)
-    with s5:
-        st.markdown(f"<div class='prayer-card'><h3>Isya</h3><div class='prayer-time'>{sholat['Isya']}</div></div>", unsafe_allow_html=True)
+    bagian = st.radio(
+        "Bagian dashboard", ["Hari Ini", "Rincian Kas", "Pengajian", "Pengumuman"],
+        horizontal=True, label_visibility="collapsed",
+    )
+    if bagian == "Hari Ini":
+        agenda, status = status_pengajian_terdekat()
+        kiri, kanan = st.columns([3, 2])
+        with kiri, st.container(border=True):
+            st.markdown("#### Jadwal Salat · Cianjur")
+            jadwal = jadwal_sholat_cianjur()
+            for kolom, (nama, jam) in zip(st.columns(len(jadwal)), jadwal.items()):
+                kolom.caption(nama)
+                kolom.write(jam)
+        with kanan, st.container(border=True):
+            st.caption("Sedang berlangsung" if status == "berjalan" else "Pengajian terdekat")
+            st.markdown(f"#### {agenda['nama']}")
+            mulai = agenda["mulai"]
+            selesai = agenda["selesai"]
+            st.write(f"{format_tanggal(mulai.date())} · {mulai:%H:%M}–{selesai:%H:%M} WIB")
+            st.caption(agenda["pengisi"])
+        st.link_button("Hubungi pengurus DKM", wa_link("Assalamu'alaikum, saya ingin menghubungi pengurus DKM Masjid Jami Al-Falah."))
+    elif bagian == "Rincian Kas":
+        pilihan = st.selectbox("Pilih kas", list(saldo_kas))
+        masuk, keluar, _, data = saldo_kas[pilihan]
+        c1, c2 = st.columns(2)
+        c1.metric("Total pemasukan", rupiah(masuk))
+        c2.metric("Total pengeluaran", rupiah(keluar))
+        tampil = data.tail(20).copy()
+        for kolom in ("Jumlah", "Masuk", "Keluar"):
+            if kolom in tampil:
+                tampil[kolom] = tampil[kolom].map(rupiah)
+        st.dataframe(tampil, height=220, hide_index=True, use_container_width=True)
+    elif bagian == "Pengajian":
+        jadwal = []
+        for agenda in daftar_agenda_terdekat():
+            mulai = agenda["mulai"]
+            selesai = agenda["selesai"]
+            pengisi = get_setting_pengajian(agenda["nama"], "PengisiManual", agenda["pengisi"])
+            jadwal.append([agenda["nama"], format_tanggal(mulai.date()), f"{mulai:%H:%M}–{selesai:%H:%M} WIB", pengisi])
+        jadwal.append(["Syahriahan Sholawat", "Sesuai pengumuman", "20:00 WIB", ""])
+        st.dataframe(pd.DataFrame(jadwal, columns=["Kegiatan", "Tanggal", "Waktu", "Pengisi"]),
+                     height=180, hide_index=True, use_container_width=True)
+    else:
+        if pengumuman_aktif_df.empty:
+            st.info("Belum ada pengumuman aktif.")
+        else:
+            terbaru = pengumuman_aktif_df.iloc[-1]
+            st.markdown("#### Pengumuman terbaru")
+            st.write(terbaru["Judul"])
+            st.text(terbaru["Isi"])
+            with st.expander("Lihat semua pengumuman aktif"):
+                st.dataframe(pengumuman_aktif_df[["Tanggal", "Judul", "Isi"]],
+                             height=200, hide_index=True, use_container_width=True)
 
 elif menu == "💰 Input Kas":
     st.subheader("💰 Input Kas Admin")
     with st.form("form_kas"):
         c1, c2, c3 = st.columns(3)
-        tanggal = c1.date_input("Tanggal", date.today())
+        tanggal = c1.date_input("Tanggal Transaksi", waktu_wib().date())
         jenis = c2.selectbox("Jenis", ["Pemasukan", "Pengeluaran"])
         kategori = c3.selectbox("Kategori", ["Infaq Jumat", "Kotak Amal", "Donatur", "Pembangunan", "Listrik", "Kebersihan", "Lainnya"])
         keterangan = st.text_input("Keterangan")
@@ -1490,9 +1148,13 @@ elif menu == "💰 Input Kas":
                     value_input_option="USER_ENTERED"
                 )
                 st.success("Data kas berhasil disimpan ke Google Sheet!")
-                kirim_telegram(f"🕌 APP MASJID JAMI AL-FALAH\n\nData Kas Baru\nJenis: {jenis}\nKategori: {kategori}\nTanggal: {tanggal}\nJumlah: {rupiah(jumlah)}\nPetugas: {petugas}\nKeterangan: {keterangan}")
-                st.cache_data.clear() # Membersihkan cache agar saldo langsung update
-                st.rerun() # Refresh halaman otomatis
+                pesan = f"🕌 APP MASJID JAMI AL-FALAH\n\nData Kas Baru\nJenis: {jenis}\nKategori: {kategori}\nTanggal: {tanggal}\nJumlah: {rupiah(jumlah)}\nPetugas: {petugas}\nKeterangan: {keterangan}"
+                st.cache_data.clear()
+                if jenis == "Pemasukan":
+                    tampilkan_status_notifikasi_kas(*kirim_notifikasi_pemasukan_kas(ws, tanggal, pesan))
+                else:
+                    kirim_telegram(pesan)
+                    st.rerun()
             else:
                 st.error(f"Gagal koneksi ke Sheet: {info}")
         except Exception as e:
@@ -1501,10 +1163,11 @@ elif menu == "💰 Input Kas":
 elif menu == "📦 Input Kotak Amal":
     st.subheader("📦 Input Kotak Amal Admin")
     st.caption("Bisa untuk kotak amal masjid biasa atau kotak amal Senenan madrasah.")
+    st.caption("Saat input tanggal 1–2, tanggal buka bawaan adalah hari terakhir bulan lalu. Sesuaikan dengan tanggal buka kotak.")
 
     with st.form("form_kotak_v18_1"):
         c1, c2 = st.columns(2)
-        tanggal = c1.date_input("Tanggal Buka Kotak Amal", date.today())
+        tanggal = c1.date_input("Tanggal Buka Kotak Amal", tanggal_bawaan_kotak_amal(waktu_wib().date()))
         kategori_kotak = c2.selectbox("Jenis Kotak Amal", ["Kotak Amal", "Kotak Amal Senenan"])
         jumlah = st.number_input("Jumlah Kotak Amal", min_value=0, step=1000)
         keterangan = st.text_input("Keterangan", value="Kotak amal masjid" if kategori_kotak == "Kotak Amal" else "Kotak amal Senenan madrasah")
@@ -1523,7 +1186,7 @@ elif menu == "📦 Input Kotak Amal":
                 )
                 
                 pesan_admin = f"🕌 APP MASJID JAMI AL-FALAH\n\nPemasukan {kategori_kotak}\nTanggal: {tanggal}\nJumlah: {rupiah(jumlah)}\nPetugas: {petugas}\nKeterangan: {keterangan}"
-                kirim_telegram(pesan_admin)
+                status_notifikasi = kirim_notifikasi_pemasukan_kas(ws, tanggal, pesan_admin)
                 st.success(f"{kategori_kotak} berhasil disimpan ke Google Sheet!")
                 
                 if kirim_wa:
@@ -1531,8 +1194,8 @@ elif menu == "📦 Input Kotak Amal":
                     sukses, gagal, log_hasil = kirim_broadcast_wa_ke_jamaah(pesan_wa, f"Laporan {kategori_kotak}")
                     st.info(f"Laporan WA selesai. Berhasil: {sukses} | Gagal: {gagal}")
                 
-                st.cache_data.clear() # Membersihkan cache
-                st.rerun() # Refresh halaman otomatis
+                st.cache_data.clear()
+                tampilkan_status_notifikasi_kas(*status_notifikasi)
             else:
                 st.error(f"Gagal koneksi ke Sheet: {info}")
         except Exception as e:
@@ -1665,6 +1328,24 @@ elif menu == "📊 Laporan Kas":
         kas_df["Tanggal"] = pd.to_datetime(kas_df["Tanggal"], errors="coerce")
         daftar_bulan = sorted(kas_df["Tanggal"].dropna().dt.strftime("%Y-%m").unique(), reverse=True)
         bulan = st.selectbox("Pilih Bulan", daftar_bulan)
+        if bulan is None:
+            st.warning("Belum ada transaksi dengan tanggal yang valid.")
+            st.stop()
+
+        try:
+            ringkasan_telegram = ringkasan_notifikasi_kas(kas_df, pd.Timestamp(bulan))
+        except ValueError as e:
+            st.warning(f"Ringkasan Telegram belum bisa dibuat. {e}")
+        else:
+            pesan_telegram = f"🕌 APP MASJID JAMI AL-FALAH\n\n{ringkasan_telegram}"
+            with st.expander("Lihat ringkasan Telegram"):
+                st.text(pesan_telegram)
+            if st.button("📤 Kirim Ringkasan Bulanan ke Telegram Admin"):
+                if kirim_laporan_telegram(pesan_telegram):
+                    st.success("Ringkasan terkirim ke Telegram admin.")
+                else:
+                    st.error("Pengiriman ringkasan ke Telegram admin belum lengkap.")
+
         laporan = kas_df[kas_df["Tanggal"].dt.strftime("%Y-%m") == bulan]
         pemasukan_bulan = laporan[laporan["Jenis"] == "Pemasukan"]["Jumlah"].sum()
         pengeluaran_bulan = laporan[laporan["Jenis"] == "Pengeluaran"]["Jumlah"].sum()
@@ -1898,6 +1579,16 @@ elif menu == "📅 Jadwal Pengajian":
         ["Syahriahan Sholawat", "Manual", "20:00 - selesai", "Dikirim manual dari menu Pengumuman / Share WhatsApp"]
     ], columns=["Kegiatan", "Hari", "Waktu", "Keterangan"])
     st.dataframe(df_jadwal, use_container_width=True)
+
+elif menu == "📢 Pengumuman" and mode != "🔐 Admin":
+    st.subheader("📢 Pengumuman")
+    if pengumuman_aktif_df.empty:
+        st.info("Belum ada pengumuman aktif.")
+    else:
+        for item in pengumuman_aktif_df.iloc[::-1].itertuples(index=False):
+            with st.expander(str(item.Judul)):
+                st.caption(str(item.Tanggal))
+                st.text(str(item.Isi))
 
 elif menu == "📢 Pengumuman":
     st.subheader("📢 Buat Pengumuman")
