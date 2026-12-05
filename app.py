@@ -967,7 +967,27 @@ st.markdown("""
     background: linear-gradient(110deg,#16423b 0%,#103530 60%,#16372f 100%); border: 1px solid #9a874e; }
 .banner-masjid::before { content: ""; position: absolute; z-index: -1; inset: 0; background:
     linear-gradient(90deg,#153e39 3%,#123832 38%,#0d302a40 69%,#071e1930), var(--foto-masjid) right 34% / 62% auto no-repeat; }
-.banner-masjid h1 { padding: 0; margin: 0; color: #f5d99a; font: 700 clamp(1.45rem,3.3vw,2.8rem)/1.12 Georgia,serif; text-shadow: 0 2px 12px #081b16; }
+.banner-masjid h1 { padding: 0; margin: 0; color: #f5d99a; font: 700 clamp(1.45rem,3.3vw,2.8rem)/1.18 Georgia,serif; }
+.judul-berjalan { width: min(100%, 44rem); overflow: hidden; }
+.judul-berjalan-rel { display: flex; width: max-content; animation: geser-judul 14s linear infinite; }
+.judul-berjalan-teks {
+    flex: none; padding-inline-end: clamp(3rem,8vw,7rem); white-space: nowrap;
+    background: linear-gradient(100deg,#ffb7b7,#ffd783,#bdf8b0,#8eeeff,#d0b8ff,#ffb7b7) 0 50% / 240% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 3px #081b16); animation: warna-judul 7s linear infinite alternate;
+}
+.judul-berjalan:hover .judul-berjalan-rel,
+.judul-berjalan:hover .judul-berjalan-teks,
+.judul-berjalan:focus-visible .judul-berjalan-rel,
+.judul-berjalan:focus-visible .judul-berjalan-teks { animation-play-state: paused; }
+.judul-berjalan:focus-visible { outline: 1px solid #f5d99a; outline-offset: 3px; border-radius: 4px; }
+@keyframes geser-judul { to { transform: translateX(-50%); } }
+@keyframes warna-judul { to { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) {
+    .judul-berjalan-rel { width: auto; animation: none; }
+    .judul-berjalan-teks { padding: 0; white-space: normal; animation: none; }
+    .judul-berjalan-teks[aria-hidden="true"] { display: none; }
+}
 .banner-masjid p { margin: .5rem 0 0; color: #fff4df; font-size: .93rem; text-shadow: 0 1px 6px #051c18; }
 [class*="st-key-kartu-kas-"] [data-testid="stVerticalBlockBorderWrapper"],
 [class*="st-key-kartu-kas-"][data-testid="stVerticalBlock"] {
@@ -1019,7 +1039,12 @@ if menu == "🏠 Dashboard":
     tanggal = escape(f"Cianjur · {format_tanggal(tanggal_wib)} · {kalender_hijriah_online(tanggal_wib)}")
     st.markdown(f"""
     <section class="banner-masjid" style="--foto-masjid:url('data:image/jpeg;base64,{foto_banner_masjid()}')">
-        <h1>Masjid Jami Al-Falah</h1>
+        <h1 class="judul-berjalan" tabindex="0">
+            <span class="judul-berjalan-rel">
+                <span class="judul-berjalan-teks">Masjid Jami Al-Falah</span>
+                <span class="judul-berjalan-teks" aria-hidden="true">Masjid Jami Al-Falah</span>
+            </span>
+        </h1>
         <p>{tanggal}</p>
     </section>
     """, unsafe_allow_html=True)
