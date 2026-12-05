@@ -977,6 +977,7 @@ st.markdown("""
     -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 2px 3px #081b16); animation: warna-judul 7s linear infinite;
 }
+.st-key-panel-agenda .judul-berjalan-teks { background: none; color: #f7db9a; animation: none; }
 .judul-berjalan:hover .judul-berjalan-rel,
 .judul-berjalan:hover .judul-berjalan-teks,
 .judul-berjalan:focus-visible .judul-berjalan-rel,
@@ -1087,7 +1088,15 @@ if menu == "🏠 Dashboard":
         with kanan:
             with st.container(border=True, key="panel-agenda"):
                 st.caption("Sedang berlangsung" if status == "berjalan" else "Pengajian terdekat")
-                st.markdown(f"#### {agenda['nama']}")
+                nama_agenda = escape(agenda["nama"])
+                st.markdown(f"""
+                <h4 class="judul-berjalan" tabindex="0">
+                    <span class="judul-berjalan-rel">
+                        <span class="judul-berjalan-teks">{nama_agenda}</span>
+                        <span class="judul-berjalan-teks" aria-hidden="true">{nama_agenda}</span>
+                    </span>
+                </h4>
+                """, unsafe_allow_html=True)
                 mulai = agenda["mulai"]
                 selesai = agenda["selesai"]
                 st.write(f"{format_tanggal(mulai.date())} · {mulai:%H:%M}–{selesai:%H:%M} WIB")
