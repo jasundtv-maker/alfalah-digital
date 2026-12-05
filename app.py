@@ -16,6 +16,7 @@ import json
 import gspread
 from google.oauth2.service_account import Credentials
 from rupiah_input import input_rupiah
+from struktur_dkm import halaman_struktur_dkm
 
 st.set_page_config(page_title="Masjid Jami Al-Falah", page_icon="🕌", layout="wide")
 
@@ -31,23 +32,6 @@ KOLOM_KAS = ["Tanggal", "Jenis", "Kategori", "Keterangan", "Jumlah", "Petugas"]
 KOLOM_PENGUMUMAN = ["Tanggal", "Judul", "Isi", "MasaAktifJam"]
 KOLOM_JAMAAH = ["Nama", "JenisKelamin", "NoWA", "Aktif", "Catatan"]
 KOLOM_KAS_TERPISAH = ["Tanggal", "Keterangan", "Masuk", "Keluar", "Petugas"]
-
-pengurus = {
-    "Pelindung": ["Dadan Haris"],
-    "Pembina": ["Aah Hj Encep Bahrul Ulum"],
-    "Penasihat": ["Pih Uce"],
-    "Ketua DKM": ["Aang Deden Kasyful Anwar"],
-    "Wakil Ketua": ["Iden Tazuni"],
-    "Sekretaris": ["Ustadz Ihin"],
-    "Bendahara": ["Aceng Abdul Roup"],
-    "Pendidikan & Pengajian": ["Usep", "Bim-Bim", "Dede Adol", "M. Oleh"],
-    "Humas & Informasi": ["Wa Hamid", "Ahmad Fauzi", "Ruslan Abdul Gani", "Yudi"],
-    "Sosial & Kemanusiaan": ["Wa Adu", "M. Ajang", "M. Ece Abda", "M. Iman", "Ceng Sasa"],
-    "Sarana & Prasarana": ["Agus Sobur", "Dede Eon", "Jiun", "Dede Ro’i", "Andri", "Empay"],
-    "Kebersihan": ["Baba", "Ujang", "Endat"],
-    "Ibadah & Dakwah": ["Aang Deden", "Ustadz Ihin", "Ustadz Nanang", "Ustadz Jujun", "Pih Uce"],
-    "Keamanan": ["Ace Pu’ad", "Nyanyang (Gonyol)", "M. Emon"]
-}
 
 pengajian_malam_rabu = ["Ustadz Ihin", "Ustadz Nanang", "Ustadz Jujun", "Aang Deden"]
 pengajian_senin = ["Ustadz Ihin", "Aang Deden", "Ustadz Ihin", "Ustadz Nanang"]
@@ -1522,11 +1506,7 @@ elif menu == "⚙️ Pengaturan Pengajian":
     st.info("Catatan: Pengajian Salasaan tidak mencantumkan nama ustadz di pesan WA. Syahriahan tetap manual.")
 
 elif menu == "👥 Pengurus DKM":
-    st.subheader("👥 Struktur Pengurus DKM")
-    for jabatan, daftar_nama in pengurus.items():
-        with st.expander(jabatan, expanded=jabatan in ["Ketua DKM", "Wakil Ketua", "Sekretaris", "Bendahara"]):
-            for nama in daftar_nama:
-                st.write(f"- {nama}")
+    halaman_struktur_dkm(koneksi_google_sheet_write, admin=mode == "🔐 Admin")
 
 elif menu == "📅 Jadwal Pengajian":
     st.subheader("📅 Jadwal Pengajian Lengkap")
