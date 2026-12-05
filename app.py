@@ -15,6 +15,7 @@ import hmac
 import json
 import gspread
 from google.oauth2.service_account import Credentials
+from rupiah_input import input_rupiah
 
 st.set_page_config(page_title="Masjid Jami Al-Falah", page_icon="🕌", layout="wide")
 
@@ -1233,17 +1234,20 @@ elif menu == "💰 Input Kas":
         jenis = c2.selectbox("Jenis", ["Pemasukan", "Pengeluaran"])
         kategori = c3.selectbox("Kategori", ["Infaq Jumat", "Kotak Amal", "Donatur", "Pembangunan", "Listrik", "Kebersihan", "Lainnya"])
         keterangan = st.text_input("Keterangan")
-        jumlah = st.number_input("Jumlah", min_value=0, step=1000)
+        jumlah = input_rupiah("Jumlah", key="jumlah_kas_masjid")
         petugas = st.text_input("Petugas", value="Aceng Abdul Roup")
         simpan = st.form_submit_button("💾 Simpan Kas")
         
     if simpan:
+        if jumlah is None:
+            st.error("Isi jumlah dengan angka rupiah, misalnya 100.000.")
+            st.stop()
         try:
             sh, info = koneksi_google_sheet_write()
             if sh is not None:
                 ws = sh.worksheet("Kas Masjid")
                 ws.append_row(
-                    [str(tanggal), str(jenis), str(kategori), str(keterangan), float(jumlah or 0), str(petugas)],
+                    [str(tanggal), str(jenis), str(kategori), str(keterangan), jumlah, str(petugas)],
                     value_input_option="USER_ENTERED"
                 )
                 st.success("Data kas berhasil disimpan ke Google Sheet!")
@@ -1268,19 +1272,22 @@ elif menu == "📦 Input Kotak Amal":
         c1, c2 = st.columns(2)
         tanggal = c1.date_input("Tanggal Buka Kotak Amal", tanggal_bawaan_kotak_amal(waktu_wib().date()))
         kategori_kotak = c2.selectbox("Jenis Kotak Amal", ["Kotak Amal", "Kotak Amal Senenan"])
-        jumlah = st.number_input("Jumlah Kotak Amal", min_value=0, step=1000)
+        jumlah = input_rupiah("Jumlah Kotak Amal", key="jumlah_kotak_amal")
         keterangan = st.text_input("Keterangan", value="Kotak amal masjid" if kategori_kotak == "Kotak Amal" else "Kotak amal Senenan madrasah")
         petugas = st.text_input("Petugas Penghitung", value="Aceng Abdul Roup")
         kirim_wa = st.checkbox("Setelah disimpan, kirim laporan singkat ke WA jamaah", value=False)
         simpan = st.form_submit_button("💾 Simpan Kotak Amal")
 
     if simpan:
+        if jumlah is None:
+            st.error("Isi jumlah dengan angka rupiah, misalnya 100.000.")
+            st.stop()
         try:
             sh, info = koneksi_google_sheet_write()
             if sh is not None:
                 ws = sh.worksheet("Kas Masjid")
                 ws.append_row(
-                    [str(tanggal), "Pemasukan", str(kategori_kotak), str(keterangan), float(jumlah or 0), str(petugas)],
+                    [str(tanggal), "Pemasukan", str(kategori_kotak), str(keterangan), jumlah, str(petugas)],
                     value_input_option="USER_ENTERED"
                 )
                 
@@ -1307,13 +1314,16 @@ elif menu == "🏫 Kas Madrasah":
         c1, c2 = st.columns(2)
         tanggal = c1.date_input("Tanggal", date.today(), key="tgl_kas_madrasah")
         jenis = c2.selectbox("Jenis Transaksi", ["Pemasukan", "Pengeluaran"], key="jenis_kas_madrasah")
-        jumlah = st.number_input("Jumlah", min_value=0, step=1000, key="jumlah_kas_madrasah")
+        jumlah = input_rupiah("Jumlah", key="jumlah_kas_madrasah")
         keterangan = st.text_input("Keterangan", value="Kotak Amal Senenan" if jenis == "Pemasukan" else "Pengeluaran Madrasah")
         petugas = st.text_input("Petugas", value="Aceng Abdul Roup", key="petugas_kas_madrasah")
         kirim_wa = st.checkbox("Kirim laporan transaksi ini ke WA jamaah", value=False, key="wa_kas_madrasah")
         simpan = st.form_submit_button("💾 Simpan Kas Madrasah")
 
     if simpan:
+        if jumlah is None:
+            st.error("Isi jumlah dengan angka rupiah, misalnya 100.000.")
+            st.stop()
         masuk = jumlah if jenis == "Pemasukan" else 0
         keluar = jumlah if jenis == "Pengeluaran" else 0
         ok, info = simpan_kas_sheet_terpisah("Kas Madrasah", tanggal, keterangan, masuk, keluar, petugas)
@@ -1367,13 +1377,16 @@ elif menu == "🎉 Kas Rajaban":
         c1, c2 = st.columns(2)
         tanggal = c1.date_input("Tanggal", date.today(), key="tgl_kas_rajaban")
         jenis = c2.selectbox("Jenis Transaksi", ["Pemasukan", "Pengeluaran"], key="jenis_kas_rajaban")
-        jumlah = st.number_input("Jumlah", min_value=0, step=1000, key="jumlah_kas_rajaban")
+        jumlah = input_rupiah("Jumlah", key="jumlah_kas_rajaban")
         keterangan = st.text_input("Keterangan", value="Iuran PHBI Rajaban" if jenis == "Pemasukan" else "Pengeluaran PHBI Rajaban")
         petugas = st.text_input("Petugas", value="Aceng Abdul Roup", key="petugas_kas_rajaban")
         kirim_wa = st.checkbox("Kirim laporan transaksi ini ke WA jamaah", value=False, key="wa_kas_rajaban")
         simpan = st.form_submit_button("💾 Simpan Kas Rajaban")
 
     if simpan:
+        if jumlah is None:
+            st.error("Isi jumlah dengan angka rupiah, misalnya 100.000.")
+            st.stop()
         masuk = jumlah if jenis == "Pemasukan" else 0
         keluar = jumlah if jenis == "Pengeluaran" else 0
         ok, info = simpan_kas_sheet_terpisah("Kas Rajaban", tanggal, keterangan, masuk, keluar, petugas)
