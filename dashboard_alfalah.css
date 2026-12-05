@@ -34,7 +34,7 @@
 .st-key-keluar-alfalah button p::before,.st-key-kontak-dkm a p::before { content:"";display:inline-block;width:1.1rem;height:1.1rem;vertical-align:-.18em;margin-right:.45rem;background:var(--ikon-keluar) center/contain no-repeat; }
 .st-key-kontak-dkm a p::before { background-image:var(--ikon-kontak); }
 
-.banner-masjid { position:relative;isolation:isolate;overflow:hidden;padding:clamp(.9rem,1.6vw,1.4rem);border-radius:18px;min-height:132px;display:flex;flex-direction:column;justify-content:center;background:#112536;border:1px solid #29465e;box-shadow:0 4px 12px #0002; }
+.banner-masjid { margin-bottom:.7rem; position:relative;isolation:isolate;overflow:hidden;padding:clamp(.9rem,1.6vw,1.4rem);border-radius:18px;min-height:132px;display:flex;flex-direction:column;justify-content:center;background:#112536;border:1px solid #29465e;box-shadow:0 4px 12px #0002; }
 .banner-masjid::before { content:"";position:absolute;z-index:-2;inset:0;background:linear-gradient(90deg,#081521 4%,#081521f5 37%,#08152130 76%,#08152124),var(--foto-masjid) right 42%/64% auto no-repeat; }
 .banner-masjid::after { content:"";position:absolute;z-index:-1;inset:0;background:var(--gelombang-alfalah) right bottom/80% 67% no-repeat,var(--motif-alfalah) 57% top/55px;mask-image:linear-gradient(90deg,transparent 26%,#000 74%);opacity:.64; }
 .banner-masjid::before { border-bottom-right-radius:48% 23%;box-shadow:inset 0 -1px #42cfe955; }
@@ -92,6 +92,7 @@
 .kartu-saldo p { color:var(--alfalah-text);margin:0;font-size:.88rem;font-weight:500; }
 .kartu-saldo strong { color:var(--alfalah-text);font:600 clamp(1.16rem,2.25vw,2.1rem)/1.18 Poppins,sans-serif;
     overflow-wrap:anywhere;font-variant-numeric:tabular-nums;text-shadow:0 2px 5px #081521b0; }
+.st-key-bagian-alfalah { padding-top:.66rem; }
 .st-key-bagian-alfalah label { border:1px solid #29465e;border-radius:999px;background:#112536;padding:.28rem .64rem;margin-right:.2rem; }
 .st-key-bagian-alfalah label:has(input:checked) { border-color:#658fc1;background:var(--alfalah-active); }
 
@@ -117,7 +118,7 @@
 @media(max-width:640px) {
     [data-testid="stMainBlockContainer"] { padding:2.5rem .8rem 1rem; }
     .banner-masjid::before { background:linear-gradient(90deg,#112536f5,#0d1e2e85),var(--foto-masjid) center/cover; }
-    .kartu-saldo { min-height:94px; }
+    .kartu-saldo { min-height:94px;margin-bottom:.45rem; }
 }
 @media(prefers-reduced-motion:reduce) {
     .judul-berjalan-rel { width:auto;animation:none; }
@@ -131,6 +132,7 @@
 .judul-panel-mini { color:var(--alfalah-text);font-size:1.04rem; }
 .st-key-panel-agenda,.st-key-papan-pengumuman { background:linear-gradient(135deg,#142e49,#0e2236 70%);border-color:#375c81; }
 .st-key-panel-agenda .meta-agenda { max-width:85%; }
+.st-key-panel-agenda .meta-agenda:last-child { margin-bottom:.55rem; }
 .st-key-keluar-alfalah button { width:100%;background:var(--alfalah-active);border-color:#5e84b7; }
 [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .banner-masjid) { gap:var(--alfalah-gap); }
 [data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap:.54rem; }
@@ -138,7 +140,7 @@
     [data-testid="stMainBlockContainer"] { padding-inline:1rem; }
 }
 @media (max-width:768px) {
-    .st-key-saldo-dasbor [data-testid="stHorizontalBlock"] { flex-wrap:wrap;gap:.55rem; }
+    .st-key-saldo-dasbor [data-testid="stHorizontalBlock"] { flex-wrap:wrap;gap:.6rem; }
     .st-key-saldo-dasbor [data-testid="stColumn"] { flex:1 1 100%;width:100%;min-width:0; }
     .st-key-bagian-alfalah label { min-height:36px;margin-bottom:.18rem; }
 }
