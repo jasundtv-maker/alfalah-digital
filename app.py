@@ -939,7 +939,7 @@ if menu == "🏠 Dashboard":
         <h1 class="judul-berjalan" tabindex="0">
             <span class="judul-berjalan-rel">
                 <span class="judul-berjalan-teks">selamat datang di masjid jami al-falah</span>
-                <span class="judul-berjalan-teks" aria-hidden="true">selamat datang di masjid jami al-falah</span>
+                <span class="judul-berjalan-teks" aria-hidden="true">selamat datang di masjid jami al-falah</span><span class="judul-berjalan-teks" aria-hidden="true">selamat datang di masjid jami al-falah</span>
             </span>
         </h1>
         <p>Assalamu'alaikum Warahmatullahi Wabarakatuh.</p>
@@ -958,7 +958,7 @@ if menu == "🏠 Dashboard":
         "Kas Madrasah": (masuk_madrasah, keluar_madrasah, saldo_madrasah, kas_madrasah_df),
         "Kas Rajaban": (masuk_rajaban, keluar_rajaban, saldo_rajaban, kas_rajaban_df),
     }
-    ikon_kas = (("masjid", "masjid"), ("buku", "buku"), ("kalender", "lentera"))
+    ikon_kas = (("masjid", "mihrab"), ("buku", "buku"), ("kalender", "lentera"))
     for kolom, (nama_kas, (_, _, saldo, _)), (ikon, ornamen) in zip(st.columns(3), saldo_kas.items(), ikon_kas):
         with kolom:
             kartu_saldo(nama_kas, rupiah(saldo), ikon, ornamen)
@@ -989,7 +989,7 @@ if menu == "🏠 Dashboard":
                 <h4 class="judul-berjalan" tabindex="0">
                     <span class="judul-berjalan-rel">
                         <span class="judul-berjalan-teks">{nama_agenda}</span>
-                        <span class="judul-berjalan-teks" aria-hidden="true">{nama_agenda}</span>
+                        <span class="judul-berjalan-teks" aria-hidden="true">{nama_agenda}</span><span class="judul-berjalan-teks" aria-hidden="true">{nama_agenda}</span>
                     </span>
                 </h4>
                 """, unsafe_allow_html=True)

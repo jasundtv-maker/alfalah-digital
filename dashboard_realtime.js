@@ -16,6 +16,11 @@ function formatDurasi(detik) {
         .map(nilai => String(nilai).padStart(2, "0")).join(":");
 }
 
+function formatSelisih(selisih) {
+    const detik = Math.round(Math.abs(selisih) / 1000);
+    return `${selisih >= 0 ? "+" : "−"}${Math.floor(detik / 60)}m ${detik % 60}d`;
+}
+
 export function offsetSaatIni(offset, now) {
     const setelah = offset.findIndex(([saat]) => saat > now);
     if (setelah === 0) return offset[0][1];
@@ -37,15 +42,18 @@ export function salatBerikutnya(events, now) {
 
 function tampilkanJam(root, data, setTriggerValue) {
     root.innerHTML = `<div class="jam-ganda">
-        <div class="jam-kotak"><span>Waktu Indonesia Barat</span><strong data-clock="wib">—</strong><small>WIB</small></div>
-        <div class="jam-kotak jam-istiwa"><span>Waktu Istiwa</span><strong data-clock="wis">—</strong><small>WIS</small></div>
+        <div class="jam-kotak"><span>${data.clock} WIB <small>Waktu Indonesia Barat</small></span><strong data-clock="wib">—</strong></div>
+        <div class="jam-kotak jam-istiwa"><span>${data.sun} WIS <small>Waktu Istiwa</small></span><strong data-clock="wis">—</strong><small data-delta></small></div>
     </div>`;
     const wib = root.querySelector('[data-clock="wib"]');
     const wis = root.querySelector('[data-clock="wis"]');
+    const delta = root.querySelector('[data-delta]');
     let sudahRefresh = false;
     return now => {
         wib.textContent = formatJam.format(new Date(now)).replaceAll(".", ":");
-        wis.textContent = formatJam.format(new Date(now + offsetSaatIni(data.offsets, now))).replaceAll(".", ":");
+        const selisih = offsetSaatIni(data.offsets, now);
+        wis.textContent = formatJam.format(new Date(now + selisih)).replaceAll(".", ":");
+        delta.textContent = `${formatSelisih(selisih)} dari WIB`;
         const hari = tanggalWib(now);
         if (hari > data.date && !sudahRefresh) {
             sudahRefresh = true;
@@ -58,9 +66,11 @@ function tampilkanSalat(root, data) {
     root.innerHTML = `<section class="panel-salat" aria-label="Jadwal Salat dan Jam Istiwa">
         <header>${data.mosque}<h2>Jadwal Salat &amp; Jam Istiwa <span>Cianjur, Jawa Barat</span></h2></header>
         <div class="jadwal-isi">
-            <article class="salat-berikutnya"><span>${data.clock} Salat berikutnya</span>
-                <h3 data-next>—</h3><strong data-next-time>—</strong><small data-next-wis></small>
-                <p data-countdown>—</p><progress aria-label="Progres menuju salat berikutnya" max="100" value="0"></progress>
+            <article class="salat-berikutnya">
+                <div class="identitas-salat"><span data-next-icon>${data.clock}</span><div><small>Salat berikutnya</small><h3 data-next>—</h3></div></div>
+                <div class="target-salat"><strong data-next-time>—</strong><small data-next-wis></small></div>
+                <p data-countdown aria-label="Hitung mundur salat berikutnya">—</p>
+                <progress aria-label="Progres menuju salat berikutnya" max="100" value="0"></progress>
             </article>
             <div class="grid-salat" aria-label="Jadwal hari ini"></div>
         </div>
@@ -69,6 +79,7 @@ function tampilkanSalat(root, data) {
     const semuaWaktu = data.days.flatMap(day => day.rows);
     const grid = root.querySelector(".grid-salat");
     const nama = root.querySelector("[data-next]");
+    const ikon = root.querySelector("[data-next-icon]");
     const jam = root.querySelector("[data-next-time]");
     const wis = root.querySelector("[data-next-wis]");
     const countdown = root.querySelector("[data-countdown]");
@@ -77,22 +88,27 @@ function tampilkanSalat(root, data) {
     const sumber = root.querySelector("[data-source]");
     let hariTampil;
     let kartu = [];
+    let ikonTampil;
     return now => {
         const hari = tanggalWib(now);
         const day = data.days.find(item => item.date === hari);
         if (day && hariTampil !== hari) {
             hariTampil = hari;
             grid.innerHTML = day.rows.map(row => `<article class="waktu-salat ${row.name.toLowerCase()}">
-                ${data.icons[row.name]}<h3>${row.name === "Terbit" ? "Terbit / Syuruq" : row.name}</h3>
-                <strong>${row.wib} <small>WIB</small></strong><small>${row.wis} WIS</small><small class="status-salat"></small>
+                ${data.icons[row.name]}<h3>${row.name === "Terbit" ? "Terbit / Syuruq" : row.name === "Istiwa" ? "Istiwa · Kulminasi" : row.name}</h3>
+                <strong>${row.wib} <small>WIB</small></strong><small class="badge-wis">${row.wis} WIS</small><small class="status-salat"></small>
             </article>`).join("");
             kartu = [...grid.children];
             sumber.textContent = `${day.source} · Diperbarui ${day.updated}${day.corrected ? " · Koreksi DKM aktif" : ""}.`;
         }
         const hasil = salatBerikutnya(semuaWaktu, now);
+        if (hasil && ikonTampil !== hasil.next.name) {
+            ikonTampil = hasil.next.name;
+            ikon.innerHTML = data.icons[ikonTampil];
+        }
         nama.textContent = hasil ? hasil.next.name : "Menunggu jadwal";
         jam.textContent = hasil ? `${hasil.next.wib} WIB` : "—";
-        wis.textContent = hasil ? `${hasil.next.wis} WIS${tanggalWib(hasil.next.timestamp) !== hari ? " · Besok" : ""}` : "";
+        wis.textContent = hasil ? `${hasil.next.wis} WIS · ${tanggalWib(hasil.next.timestamp) === hari ? "Hari ini" : "Besok"}` : "";
         countdown.textContent = hasil ? formatDurasi(hasil.seconds) : "—";
         progress.value = hasil?.progress ?? 0;
         if (!day) return;
@@ -104,9 +120,8 @@ function tampilkanSalat(root, data) {
             kartu[i].querySelector(".status-salat").textContent = berikut ? "Berikutnya" : row.required && lewat ? "Sudah lewat" : "";
         });
         const selisih = offsetSaatIni(data.offsets, now);
-        const detik = Math.round(Math.abs(selisih) / 1000);
         const tengahHari = day.rows.find(row => row.name === "Istiwa");
-        info.textContent = `WIS ${selisih >= 0 ? "+" : "−"}${Math.floor(detik / 60)}m ${detik % 60}d dari WIB · Kulminasi ${tengahHari.wib} WIB · Selisih berubah mengikuti posisi matahari.`;
+        info.textContent = `WIS ${formatSelisih(selisih)} dari WIB · Kulminasi ${tengahHari.wib} WIB · Selisih berubah mengikuti posisi matahari.`;
     };
 }
 

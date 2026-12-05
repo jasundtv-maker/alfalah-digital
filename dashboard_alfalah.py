@@ -12,6 +12,7 @@ IKON = {
     "masjid": '<path d="M5 21V10m14 11V10M3 21h18M8 21v-7h8v7m-8-7V9c0-3 4-4 4-7 0 3 4 4 4 7v5m-4 7v-4"/>',
     "buku": '<path d="M12 6c-2-2-5-2-9-2v15c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2v15M6 8h3m-3 4h3m6-4h3m-3 4h3"/>',
     "kalender": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h2m3 0h2m3 0h1m-11 4h2m3 0h2"/>',
+    "jadwal": '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 6 2 2 4-4"/>',
     "matahari": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
     "dhuha": '<circle cx="12" cy="9" r="4"/><path d="M12 1v2m-8 6H2m20 0h-2M5 3l2 2m10 0 2-2M4 18h16m-13 3h10"/>',
     "imsak": '<path d="M10 3a7 7 0 0 0 1 14 7 7 0 0 1-1-14zm5 6h1m4 5h1M3 21h18"/>',
@@ -24,6 +25,8 @@ IKON = {
     "jam": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     "orang": '<circle cx="12" cy="8" r="3"/><path d="M4 21v-2c0-3 3.6-5 8-5s8 2 8 5v2"/>',
     "grup": '<circle cx="9" cy="8" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 6a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v1"/>',
+    "pengurus": '<circle cx="12" cy="7" r="3"/><path d="M5 21v-1a7 5 0 0 1 14 0v1M3 9a2 2 0 0 0 0 4m18-4a2 2 0 0 1 0 4M2 19v-2m20 2v-2"/>',
+    "mihrab": '<path d="M4 22V11c0-4 5-5 8-9 3 4 8 5 8 9v11H4zm4 0V12c0-3 2-4 4-6 2 2 4 3 4 6v10"/>',
     "kunci": '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
     "rumah": '<path d="m2 11 10-8 10 8M5 9v12h5v-7h4v7h5V9"/>',
     "kas": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h1m10 0h1"/>',
@@ -55,15 +58,15 @@ def aturan_ikon(pemilih, ikon):
 
 
 def gaya_dasbor(admin=False):
-    ikon_menu = ["rumah", "grup", "kalender", "pengumuman", "bagikan"]
+    ikon_menu = ["rumah", "pengurus", "jadwal", "pengumuman", "bagikan"]
     if admin:
-        ikon_menu[1:1] = ["kas", "kotak", "buku", "kalender", "grafik", "orang", "pesan", "pengaturan"]
+        ikon_menu[1:1] = ["kas", "kotak", "buku", "kalender", "grafik", "grup", "pesan", "pengaturan"]
     aturan = "\n".join((aturan_ikon(".st-key-menu-alfalah", ikon_menu),
                          aturan_ikon(".st-key-mode-alfalah", ["grup", "kunci"]),
                          aturan_ikon(".st-key-bagian-alfalah", ["kalender", "kas", "buku", "pengumuman"])))
     st.markdown(f'''<style>{(ROOT / "dashboard_alfalah.css").read_text(encoding="utf-8")}
     :root{{--motif-alfalah:url("{uri_svg(MOTIF)}");--siluet-alfalah:url("{uri_svg(SILUET)}");
-    --lentera-alfalah:url("{uri_svg(ikon_svg('lentera', '#f5d78e'))}");
+    --lentera-alfalah:url("{uri_svg(ikon_svg('lentera', '#f5d78e'))}");--mihrab-alfalah:url("{uri_svg(ikon_svg('mihrab', '#c9a45c'))}");
     --ikon-keluar:url("{uri_svg(ikon_svg('keluar', '#f5d78e'))}");--ikon-kontak:url("{uri_svg(ikon_svg('pesan', '#f5d78e'))}");}}{aturan}</style>''', unsafe_allow_html=True)
 
 
@@ -76,7 +79,8 @@ realtime = st.components.v2.component(
 
 
 def jam_dasbor(payload):
-    realtime(key="jam-alfalah", data={"view": "clock", **payload}, on_hari_berganti_change=lambda: None)
+    realtime(key="jam-alfalah", data={"view": "clock", **payload, "clock": ikon_svg("jam"),
+                                       "sun": ikon_svg("matahari")}, on_hari_berganti_change=lambda: None)
 
 
 def panel_salat(payload):
@@ -118,17 +122,17 @@ def tampilkan_tren_kas(df, tanggal, rupiah):
     data = data_tren_kas(df, tanggal, {"7 hari": 7, "30 hari": 30, "1 tahun": 365}[periode], rupiah)
     sumber = alt.Chart(data).encode(
         x=alt.X("Tanggal:T", title=None, axis=alt.Axis(format="%d/%m", tickCount=5, labelAngle=0)),
-        y=alt.Y("Saldo:Q", title=None, scale=alt.Scale(zero=False), axis=alt.Axis(format="~s", tickCount=4)),
+        y=alt.Y("Saldo:Q", title=None, scale=alt.Scale(zero=True), axis=alt.Axis(format="~s", tickCount=4)),
         tooltip=[alt.Tooltip("Tanggal:T", format="%d/%m/%Y", title="Tanggal"),
                  *[alt.Tooltip(f"{kolom} Rupiah:N", title=kolom) for kolom in ("Saldo", "Pemasukan", "Pengeluaran")]],
     )
     area = sumber.mark_area(interpolate="monotone", color=alt.Gradient(
         gradient="linear", x1=0, y1=1, x2=0, y2=0,
         stops=[alt.GradientStop(color="rgba(212,175,55,0.02)", offset=0),
-               alt.GradientStop(color="rgba(245,215,142,0.42)", offset=1)]), clip=True).encode(y2=alt.datum(float(data["Saldo"].min())))
+        alt.GradientStop(color="rgba(245,215,142,0.42)", offset=1)]), clip=True).encode(y2=alt.datum(0))
     titik = alt.OverlayMarkDef(color="#f5d78e", filled=True, size=34) if len(data) <= 7 else False
     garis = sumber.mark_line(interpolate="monotone", color="#f5d78e", strokeWidth=2.5, point=titik)
     hover = sumber.mark_point(opacity=0, size=110)
     chart = (area + garis + hover).properties(height=112, background="transparent").configure_view(stroke=None)
-    st.altair_chart(chart, use_container_width=True, theme=None)
+    st.altair_chart(chart.configure_axis(gridColor="#a5bdb422", labelColor="#d7e7dd", labelFont="Poppins"), width="stretch", theme=None)
     st.caption(f"Pemasukan {rupiah(data['Pemasukan'].sum())} · Pengeluaran {rupiah(data['Pengeluaran'].sum())}")
