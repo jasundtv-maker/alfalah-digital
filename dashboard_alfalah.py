@@ -50,7 +50,7 @@ def uri_svg(svg):
 
 
 def aturan_ikon(pemilih, ikon):
-    return "\n".join(f'{pemilih} label:nth-child({urutan}) p::before {{background-image:url("{uri_svg(ikon_svg(nama, "#f5d78e"))}");}}'
+    return "\n".join(f'{pemilih} [role="radiogroup"] > :nth-child({urutan}) label p::before {{background-image:url("{uri_svg(ikon_svg(nama, "#f5d78e"))}");}}'
                      for urutan, nama in enumerate(ikon, start=1))
 
 
@@ -126,7 +126,8 @@ def tampilkan_tren_kas(df, tanggal, rupiah):
         gradient="linear", x1=0, y1=1, x2=0, y2=0,
         stops=[alt.GradientStop(color="rgba(212,175,55,0.02)", offset=0),
                alt.GradientStop(color="rgba(245,215,142,0.42)", offset=1)]), clip=True).encode(y2=alt.datum(float(data["Saldo"].min())))
-    garis = sumber.mark_line(interpolate="monotone", color="#f5d78e", strokeWidth=2.5, point=len(data) <= 7)
+    titik = alt.OverlayMarkDef(color="#f5d78e", filled=True, size=34) if len(data) <= 7 else False
+    garis = sumber.mark_line(interpolate="monotone", color="#f5d78e", strokeWidth=2.5, point=titik)
     hover = sumber.mark_point(opacity=0, size=110)
     chart = (area + garis + hover).properties(height=112, background="transparent").configure_view(stroke=None)
     st.altair_chart(chart, use_container_width=True, theme=None)

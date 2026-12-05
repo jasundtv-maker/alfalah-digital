@@ -14,7 +14,7 @@
 .st-key-mode-alfalah label,.st-key-menu-alfalah label,.st-key-bagian-alfalah label { padding:.14rem .38rem;border:1px solid transparent;border-radius:8px;transition:background .2s,border-color .2s,box-shadow .2s; }
 .st-key-mode-alfalah label:hover,.st-key-menu-alfalah label:hover,.st-key-bagian-alfalah label:hover { background:#1c5649; }
 .st-key-mode-alfalah label:has(input:checked),.st-key-menu-alfalah label:has(input:checked) { background:linear-gradient(135deg,#376956,#1b4439);border-color:#d4af37;box-shadow:inset 0 0 9px #f5d78e23; }
-.st-key-mode-alfalah label p::before,.st-key-menu-alfalah label p::before,.st-key-bagian-alfalah label p::before { content:"";display:inline-block;width:1rem;height:1rem;margin-right:.46rem;vertical-align:-.16em;background:center/contain no-repeat; }
+.st-key-mode-alfalah [role="radiogroup"] label p::before,.st-key-menu-alfalah [role="radiogroup"] label p::before,.st-key-bagian-alfalah [role="radiogroup"] label p::before { content:"";display:inline-block;width:1rem;height:1rem;margin-right:.46rem;vertical-align:-.16em;background:center/contain no-repeat; }
 .st-key-keluar-alfalah button,.st-key-kontak-dkm a { border:1px solid #d4af378c;background:linear-gradient(140deg,#344c32,#103c33);color:#f8f3e7;transition:box-shadow .2s; }
 .st-key-keluar-alfalah button:hover,.st-key-kontak-dkm a:hover { box-shadow:0 0 14px #d4af3760; }
 .st-key-keluar-alfalah button p::before,.st-key-kontak-dkm a p::before { content:"";display:inline-block;width:1.1rem;height:1.1rem;vertical-align:-.18em;margin-right:.45rem;background:var(--ikon-keluar) center/contain no-repeat; }
@@ -26,7 +26,9 @@
 .banner-masjid h1 { padding:0;margin:0;color:#f5d78e;font:400 clamp(1.65rem,3.6vw,3rem)/1.18 Rakkas,Georgia,serif; }
 .banner-masjid p { margin:.38rem 0 0;color:#f8f3e7;font-size:.86rem;text-shadow:0 1px 6px #041e1b; }
 .banner-masjid p:last-child { color:#c3d5cd; }
-.judul-berjalan { width:min(100%,44rem);overflow:hidden; }
+.judul-berjalan { position:relative;width:min(100%,44rem);overflow:hidden; }
+.judul-berjalan > span:first-child:not(.judul-berjalan-rel) { display:block; }
+.judul-berjalan > span:has(a) { position:absolute;right:.1rem;top:0; }
 .judul-berjalan-rel { display:flex;width:max-content;animation:geser-judul 14s linear infinite; }
 .judul-berjalan-teks { flex:none;padding-inline-end:clamp(3rem,8vw,7rem);white-space:nowrap;
     background:repeating-linear-gradient(90deg,#ff5d66 0%,#ff9c42 8%,#ffe64f 16%,#61ed79 24%,#49dcff 32%,#818dff 40%,#e481ff 46%,#ff5d66 50%) 0 50%/200% 100%;
@@ -63,7 +65,7 @@
 @media(max-width:640px) {
     [data-testid="stMainBlockContainer"] { padding:2.5rem .8rem 1rem; }
     .banner-masjid::before { background:linear-gradient(90deg,#153e39e8,#0d302a75),var(--foto-masjid) center/cover; }
-    .kartu-saldo { min-height:66px; }
+    .kartu-saldo { min-height:66px;margin-bottom:.35rem; }
 }
 @media(prefers-reduced-motion:reduce) {
     .judul-berjalan-rel { width:auto;animation:none; }

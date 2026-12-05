@@ -23,7 +23,7 @@
 .salat-berikutnya progress{width:100%;height:.36rem;appearance:none;border:0;border-radius:20px;background:#a5bdb436;overflow:hidden}
 .salat-berikutnya progress::-webkit-progress-bar{background:#a5bdb436}.salat-berikutnya progress::-webkit-progress-value{background:#f5d78e}.salat-berikutnya progress::-moz-progress-bar{background:#f5d78e}
 .grid-salat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.36rem}
-.waktu-salat{display:grid;justify-items:center;align-content:center;gap:.12rem;text-align:center;min-width:0;padding:.38rem .18rem;border:1px solid #a5bdb445;border-radius:11px;background:#0b302a}
+.waktu-salat{display:grid;justify-items:center;align-content:center;gap:.13rem;text-align:center;min-width:0;padding:.40rem .18rem;border:1px solid #a5bdb445;border-radius:11px;background:#0b302a;line-height:1.22}
 .waktu-salat h3{font-size:.67rem;font-weight:700;margin:.06rem 0;overflow-wrap:anywhere}
 .waktu-salat strong{font-size:.87rem;font-variant-numeric:tabular-nums}
 .waktu-salat small{font-size:.61rem;color:#b8d0c7;white-space:nowrap}
