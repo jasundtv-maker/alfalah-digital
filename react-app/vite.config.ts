@@ -17,7 +17,7 @@ export default defineConfig({
           const hash = createHash('sha256')
           const manifest = read('./public/manifest.webmanifest')
           const icons = JSON.parse(manifest.toString()).icons as { src: string }[]
-          const publicFiles = ['/manifest.webmanifest', ...icons.map((icon) => icon.src)]
+          const publicFiles = ['/manifest.webmanifest', '/alfalah-logo-64.png', ...icons.map((icon) => icon.src)]
           hash.update(read('./index.html'))
           for (const path of publicFiles) hash.update(read('./public' + path))
           const assets = Object.keys(bundle).filter((name) => name.startsWith('assets/')).sort()
