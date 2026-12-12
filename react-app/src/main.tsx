@@ -14,6 +14,7 @@ import book from '../../assets/banking-book.svg'
 import lantern from '../../assets/banking-lantern.svg'
 
 import { CashDetails } from './cash-details'
+import type {Calendar} from './calendar-admin'
 import { accounts, Agenda, Dkm, rupiah, Share } from './jamaah'
 import type {StudySetting} from './jamaah'
 const vars=document.documentElement.style
@@ -26,12 +27,12 @@ function Notices({notices}:{notices:Notice[]|undefined}) {
  if(!notices.length) return <p>Belum ada pengumuman aktif.</p>
  return <ul className="jamaah-list">{notices.map((item,index)=><li key={item.date+index}><strong>{item.title}</strong><p className="notice-body">{item.body}</p></li>)}</ul>
 }
-const nav=[['Dashboard','rumah'],['Pengurus DKM','pengurus'],['Jadwal Pengajian','jadwal'],['Pengumuman','pengumuman'],['Share WhatsApp','bagikan']] as const
+const nav=[['Dashboard','rumah'],['Pengurus DKM','pengurus'],['Jadwal Pengajian','jadwal'],['Pengumuman','pengumuman'],['Share WhatsApp','bagikan'],['Foto Masjid','masjid']] as const
 const tabs=[['Hari Ini','kalender'],['Rincian Kas','kas'],['Pengajian','buku'],['Pengumuman','pengumuman']] as const
 type Nav=typeof nav[number][0]|'Admin'
 type Tab=typeof tabs[number][0]
 function MovingTitle({children,heading=false}:{children:string;heading?:boolean}){const Tag=heading?'h1':'h4';return <Tag className="judul-berjalan" tabIndex={0}><span className="judul-berjalan-rel">{[0,1,2].map(i=><span key={i} className="judul-berjalan-teks" aria-hidden={i>0||undefined}>{children}</span>)}</span></Tag>}
-function Realtime({view,date,onDay}:{view:'clock'|'prayer';date:string;onDay:(d:string)=>void}){
+function Realtime({view,date,onDay,corrections}:{view:'clock'|'prayer';date:string;onDay:(d:string)=>void;corrections?:Record<string,number>}){
  const ref=useRef<HTMLDivElement>(null)
  const [official,setOfficial]=useState<{rows:Record<string,Record<string,string>>;fetched:Record<string,string>}>({rows:{},fetched:{}})
  useEffect(()=>{
@@ -50,7 +51,7 @@ function Realtime({view,date,onDay}:{view:'clock'|'prayer';date:string;onDay:(d:
   }
   return ()=>controller.abort()
  },[date,view])
- const data=useMemo(()=>dashboard(date,official.rows,official.fetched),[date,official])
+ const data=useMemo(()=>dashboard(date,official.rows,official.fetched,corrections),[date,official,corrections])
  useEffect(()=>{if(!ref.current)return;return realtime({parentElement:ref.current,data:{...data,view,clock:iconMarkup('jam'),sun:iconMarkup('matahari'),mosque:iconMarkup('masjid'),icons:Object.fromEntries(Object.entries(prayerIcons).map(([n,i])=>[n,iconMarkup(i)]))},setTriggerValue:(_key:string,value:string)=>onDay(value)})},[data,view,onDay])
  return <div ref={ref}><div className="waktu-dashboard"/></div>
 }
@@ -110,12 +111,16 @@ function App(){
    window.removeEventListener('online', update)
   }
  }, [])
+ const [calendar,setCalendar]=useState<Calendar>()
  const [content,setContent]=useState<SiteContent>()
  const [contentVersion,setContentVersion]=useState(0)
  useEffect(()=>{
   if(!online || !useSupabaseCash) return
   let cancelled=false
-  const refresh=()=>void rpc<SiteContent>('alfalah_content_public',{}).then(data=>{if(!cancelled)setContent(data)}).catch(()=>{if(!cancelled)setContent(undefined)})
+  const refresh=()=>{
+   void rpc<SiteContent>('alfalah_content_public',{}).then(data=>{if(!cancelled)setContent(data)}).catch(()=>{if(!cancelled)setContent(undefined)})
+   void rpc<Calendar>('alfalah_calendar',{}).then(data=>{if(!cancelled)setCalendar(data)}).catch(()=>{})
+  }
   refresh()
   const timer=window.setInterval(refresh,90000)
   return ()=>{cancelled=true;window.clearInterval(timer)}
@@ -134,14 +139,14 @@ function App(){
  {page==='Dashboard'?<><section className="banner-masjid"><MovingTitle heading>Selamat Datang di Masjid Jami Al-Falah</MovingTitle><p>Assalamu'alaikum Warahmatullahi Wabarakatuh.</p><div className="banner-meta"><p className="banner-tanggal"><Icon name="kalender"/>Cianjur · {dateLabel}</p><p className="rekening-donasi"><Icon name="kas"/><span>Rekening Donasi BSI <strong>7380500447</strong> a.n. Masjid Jami Al-Falah</span></p></div></section>
  <Realtime view="clock" date={date} onDay={setDate}/><div className="money-grid">{accounts.map((name,i)=><MoneyCard key={name} name={name} theme={['mosque','book','lantern'][i]} art={[mosque,book,lantern][i]} balance={balances?.[i]}/>)}</div>
  <nav className="dashboard-tabs" aria-label="Bagian dashboard">{tabs.map(([name,icon])=><button key={name} className={tab===name?'active':''} onClick={()=>setTab(name)}><Icon name={icon}/>{name}</button>)}</nav>
- {tab==='Hari Ini'?<div className="dashboard-grid"><div><Realtime view="prayer" date={date} onDay={setDate}/></div><div className="dashboard-side">
-  <Panel title="Pengajian Terdekat"><Agenda date={date} compact settings={content?.study}/></Panel>
+ {tab==='Hari Ini'?<div className="dashboard-grid"><div><Realtime view="prayer" date={date} onDay={setDate} corrections={calendar?.corrections}/></div><div className="dashboard-side">
+  <Panel title="Pengajian Terdekat"><Agenda date={date} compact settings={content?.study} exceptions={calendar?.exceptions}/></Panel>
   <Panel title="Papan Pengumuman"><Notices notices={content?.notices}/></Panel>
  </div></div>:<Panel title={tab}>
-  {tab==='Rincian Kas'?<CashDetails online={online}/>:tab==='Pengajian'?<Agenda date={date} settings={content?.study}/>:<Notices notices={content?.notices}/>}
+  {tab==='Rincian Kas'?<CashDetails online={online}/>:tab==='Pengajian'?<Agenda date={date} settings={content?.study} exceptions={calendar?.exceptions}/>:<Notices notices={content?.notices}/>}
  </Panel>}</>:<Panel title={page}>
-  {page==='Pengurus DKM'?<Dkm members={content?.dkm??null}/>:page==='Jadwal Pengajian'?<Agenda date={date} settings={content?.study}/>:page==='Pengumuman'?<Notices notices={content?.notices}/>:page==='Share WhatsApp'?<Share/>:useSupabaseCash?<CashAdmin today={date} balances={cash.balances} onRecorded={cash.refresh} onContentSaved={()=>setContentVersion(value=>value+1)}/>:<p>Pengaturan Admin belum tersedia.</p>}
+  {page==='Pengurus DKM'?<Dkm members={content?.dkm??null}/>:page==='Jadwal Pengajian'?<Agenda date={date} settings={content?.study} exceptions={calendar?.exceptions}/>:page==='Pengumuman'?<Notices notices={content?.notices}/>:page==='Share WhatsApp'?<Share/>:page==='Foto Masjid'?<figure className="mosque-photo"><img src={banner} alt="Foto Masjid Jami Al-Falah" loading="lazy"/><figcaption>Masjid Jami Al-Falah</figcaption></figure>:useSupabaseCash?<CashAdmin today={date} balances={cash.balances} onRecorded={cash.refresh} onContentSaved={()=>setContentVersion(value=>value+1)}/>:<p>Pengaturan Admin belum tersedia.</p>}
  </Panel>}
- </main><nav className="mobile-nav" aria-label="Navigasi bawah">{nav.map(([name,icon],i)=><button key={name} className={page===name?'active':''} onClick={()=>go(name)}><Icon name={icon}/><span>{['Beranda','DKM','Agenda','Info','Bagikan'][i]}</span></button>)}</nav></div>
+ </main><nav className="mobile-nav" aria-label="Navigasi bawah">{nav.map(([name,icon],i)=><button key={name} className={page===name?'active':''} onClick={()=>go(name)}><Icon name={icon}/><span>{['Beranda','DKM','Agenda','Info','Bagikan','Foto'][i]}</span></button>)}</nav></div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

@@ -29,7 +29,7 @@ function officialRows(date, fallback, official) {
     return {...row,timestamp,wib:formatTime(timestamp),wis:formatTime(rounded(timestamp+offset(timestamp)))}
   })
 }
-export function dashboard(date, official = {}, fetched = {}) {
+export function dashboard(date, official = {}, fetched = {}, corrections = {}) {
   const start=Date.parse(date+'T00:00:00+07:00')
   const label=new Intl.DateTimeFormat('id-ID',{timeZone:zone,dateStyle:'short',timeStyle:'short'})
   return {
@@ -38,9 +38,18 @@ export function dashboard(date, official = {}, fetched = {}) {
       const d=dateWib(start+n*86400000)
       const fallback=dayRows(d)
       const rows=officialRows(d,fallback,official[d])
+      const base=rows??fallback
+      const candidate=base.map(row=>{
+        const minutes=corrections[row.name]
+        if(row.name==='Istiwa'||!Number.isInteger(minutes)||Math.abs(minutes)>15||minutes===0) return row
+        const timestamp=row.timestamp+minutes*60000
+        return {...row,timestamp,wib:formatTime(timestamp),wis:formatTime(rounded(timestamp+offset(timestamp)))}
+      })
+      const ordered=candidate.filter(row=>row.name!=='Istiwa')
+      const adjusted=ordered.every((row,index)=>index===0||ordered[index-1].timestamp<row.timestamp)?candidate:base
       return {date:d,source:rows?'Kemenag RI · SIHAT Kabupaten Cianjur':'Estimasi astronomis lokal · NOAA/Meeus',
         updated:label.format(rows ? new Date(fetched[d.slice(0,7)] ?? Date.now()) : new Date())+' WIB',
-        corrected:false,rows:rows??fallback}
+        corrected:adjusted.some((row,index)=>row.timestamp!==base[index].timestamp),rows:adjusted}
     }),
     offsets:[-1,0,1,2].map(n=>{const t=start+n*86400000;return [t,offset(t)]}),
   }

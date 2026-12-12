@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type {AgendaException} from './calendar-admin'
 import {Icon} from './icons'
 
 export type StudySetting = {title:string;speaker:string;place:string;time:string;rotation?:(string|null)[]}
@@ -11,10 +12,10 @@ const dayMs = 86400000
 const dateFormat = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full' })
 const timeFormat = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', timeStyle: 'short' })
 
-function studyAgenda(date: string, now: number, settings: StudySetting[]) {
+function studyAgenda(date: string, now: number, settings: StudySetting[], exceptions:AgendaException[]) {
   const today = Date.parse(date + 'T00:00:00+07:00')
   const weekday = new Date(today + 7 * 3600000).getUTCDay()
-  return weekly.map(item => {
+  const recurring = weekly.map(item => {
     const offset = (item.day - weekday + 7) % 7
     const timeMs = (text: string) => {
       const [hours, minutes] = text.split(':').map(Number)
@@ -29,25 +30,37 @@ function studyAgenda(date: string, now: number, settings: StudySetting[]) {
     const validRange = configuredStart !== undefined && configuredEnd !== undefined && configuredEnd > configuredStart
     const start = validRange ? configuredStart! : timeMs(item.start)
     const duration = validRange ? configuredEnd! - start : timeMs(item.end) - timeMs(item.start)
-    if (day + start + duration <= now) day += 7 * dayMs
+    const dateKey=(timestamp:number)=>new Date(timestamp+7*3600000).toISOString().slice(0,10)
+    let event=exceptions.find(row=>row.mode!=='special'&&row.title===item.title&&row.date===dateKey(day))
+    const endFor=()=>day+(event?.mode==='change'&&event.end?timeMs(event.end):start+duration)
+    while (event?.mode==='cancel'||endFor()<=now) {
+      day += 7*dayMs
+      event=exceptions.find(row=>row.mode!=='special'&&row.title===item.title&&row.date===dateKey(day))
+    }
     const week = item.anchor ? Math.floor((day - Date.parse(item.anchor + 'T00:00:00+07:00')) / (7 * dayMs)) : 0
     const slot = (week % 4 + 4) % 4
     return {
-      title: item.title, start: day + start, end: day + start + duration,
-      speaker: setting?.speaker.trim() || setting?.rotation?.[slot]?.trim() || item.rotation[slot],
-      place: setting?.place.trim(),
-      timeLabel: afterIsha ? setting?.time : undefined,
+      title:item.title, start:day+(event?.start?timeMs(event.start):start), end:endFor(),
+      speaker:event?.speaker||setting?.speaker.trim()||setting?.rotation?.[slot]?.trim()||item.rotation[slot],
+      place:event?.place||setting?.place.trim(),notes:event?.notes,
+      timeLabel:afterIsha&&!event?.start?setting?.time:undefined,
     }
-  }).sort((a, b) => a.start - b.start)
+  })
+  const special=exceptions.filter(row=>row.mode==='special').map(row=>({
+    title:row.title,start:Date.parse(row.date+'T'+row.start+':00+07:00'),
+    end:Date.parse(row.date+'T'+row.end+':00+07:00'),speaker:row.speaker,place:row.place,notes:row.notes,timeLabel:undefined,
+  })).filter(row=>row.end>now)
+  return [...recurring,...special].sort((a,b)=>a.start-b.start)
+
 }
 
-export function Agenda({ date, compact = false, settings = [] }: { date: string; compact?: boolean; settings?: StudySetting[] }) {
+export function Agenda({ date, compact = false, settings = [], exceptions = [] }: { date: string; compact?: boolean; settings?: StudySetting[]; exceptions?:AgendaException[] }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [])
-  const agenda = studyAgenda(date, now, settings)
+  const agenda = studyAgenda(date, now, settings, exceptions)
   const extra = settings.filter(entry => !weekly.some(item => item.title.toLowerCase() === entry.title.trim().toLowerCase()))
   const next = agenda[0]
   const active = next.start <= now
@@ -60,8 +73,9 @@ export function Agenda({ date, compact = false, settings = [] }: { date: string;
     time: item.timeLabel ?? (timeFormat.format(item.start)+'–'+timeFormat.format(item.end)+' WIB'),
     place: item.place,
     speaker: item.speaker,
+    notes: item.notes,
   }))
-  const cards = compact ? schedules : [...schedules, ...extra.map(item => ({...item, date: ''}))]
+  const cards = compact ? schedules : [...schedules, ...extra.map(item => ({...item, date: '', notes:undefined}))]
   return <div className="study-agenda">
     <div className="study-countdown">
       <Icon name="jam"/>
@@ -74,9 +88,14 @@ export function Agenda({ date, compact = false, settings = [] }: { date: string;
         {item.date && <p>{item.date}</p>}
         {item.time && <p className="study-time"><Icon name="jam"/>{item.time}</p>}
         {item.place && <p><Icon name="masjid"/>{item.place}</p>}
+        {item.notes && <p>{item.notes}</p>}
         {item.speaker && <p><Icon name="orang"/>{item.speaker}</p>}
       </li>)}
     </ul>
+    {!compact && exceptions.filter(row=>row.mode==='cancel'&&row.date>=date)
+      .sort((a,b)=>a.date.localeCompare(b.date)).map(row=><small key={row.date+row.title}>
+        {dateFormat.format(new Date(row.date+'T12:00:00+07:00'))} · {row.title} libur{row.notes?' · '+row.notes:''}
+      </small>)}
     {!compact && <small>Syahriahan Sholawat mengikuti pengumuman DKM.</small>}
     {!settings.length && <small>Jadwal rutin · Pengumuman perubahan tersedia di menu Pengumuman.</small>}
   </div>
