@@ -1,4 +1,5 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
+import {Icon} from './icons'
 import type {FormEvent} from 'react'
 
 type Row = Record<string, string>
@@ -9,6 +10,9 @@ export type ContentRequest = <T>(name:string,args:object)=>Promise<T>
 export const contentNames: Record<ContentSection,string> = {
   jamaah:'Jamaah', dkm:'Pengurus DKM', pengumuman:'Pengumuman', pengajian:'Pengaturan Pengajian',
 }
+
+const contentIcons:Record<ContentSection,string> = {jamaah:'grup',dkm:'pengurus',pengumuman:'pengumuman',pengajian:'kalender'}
+const addLabels:Record<ContentSection,string> = {jamaah:'Tambah jamaah',dkm:'Tambah pengurus',pengumuman:'Tambah pengumuman',pengajian:'Tambah pengaturan'}
 
 const name = {key:'name',label:'Nama',required:true}
 const fields: Record<ContentSection,Field[]> = {
@@ -31,6 +35,14 @@ export function ContentEditor({section, request, onSaved}: {section:ContentSecti
   const [search,setSearch] = useState('')
   const [generation,setGeneration] = useState(0)
   const columns=fields[section]
+  const listRef=useRef<HTMLUListElement>(null)
+  const query=search.trim().toLowerCase()
+  const visibleRows=doc?.entries.flatMap((row,i)=>
+    Object.values(row).some(value=>value.toLowerCase().includes(query))?[{row,i}]:[])??[]
+  function scrollCards(direction:number) {
+    const list=listRef.current
+    if(list) list.scrollBy({left:direction*list.clientWidth*.86,behavior:'auto'})
+  }
   useEffect(()=>{
     let cancelled=false
     request<Document>('alfalah_content_admin_read',{section_name:section}).then(data=>{
@@ -69,20 +81,36 @@ export function ContentEditor({section, request, onSaved}: {section:ContentSecti
   }
 
   return <section className="content-editor">
-    <h3>{contentNames[section]}</h3>
+    <header className="editor-heading">
+      <h3><Icon name={contentIcons[section]}/>{contentNames[section]}</h3>
+      {doc && index===null && <button type="button" className="editor-primary" onClick={()=>edit(-1)}>{addLabels[section]}</button>}
+    </header>
     {doc && index===null && <>
-      <div className="content-actions">
-        <button onClick={()=>edit(-1)}>Tambah</button>
-        <label>Cari <input value={search} onChange={event=>setSearch(event.target.value)}/></label>
+      <div className="editor-toolbar">
+        <label className="editor-search">Cari {contentNames[section].toLowerCase()}
+          <input type="search" value={search} onChange={event=>{
+            setSearch(event.target.value)
+            if(listRef.current) listRef.current.scrollLeft=0
+          }}/>
+        </label>
+        <div className="editor-controls">
+          <span>{visibleRows.length} data</span>
+          <button type="button" aria-label="Geser kartu ke kiri" onClick={()=>scrollCards(-1)} disabled={!visibleRows.length}>‹</button>
+          <button type="button" aria-label="Geser kartu ke kanan" onClick={()=>scrollCards(1)} disabled={!visibleRows.length}>›</button>
+        </div>
       </div>
-      {doc.entries.length===0?<p>Belum ada data.</p>:<ul className="jamaah-list">{doc.entries.map((row,i)=>({row,i}))
-        .filter(({row})=>Object.values(row).some(value=>value.toLowerCase().includes(search.toLowerCase())))
-        .map(({row,i})=><li key={i}><strong>{row.name??row.title}</strong>
-          {(row.role??row.phone??row.place)&&<span>{row.role??row.phone??row.place}</span>}
-          <button onClick={()=>edit(i)}>Edit</button>
-        </li>)}</ul>}
+      {!visibleRows.length?<p className="editor-feedback">{query?'Data tidak ditemukan.':'Belum ada data.'}</p>:
+        <ul className={'editor-rail'+(visibleRows.length>5?' editor-rail-compact':'')} ref={listRef} aria-label={'Daftar '+contentNames[section]} tabIndex={0}>
+          {visibleRows.map(({row,i})=><li key={i} className="editor-card">
+            <div className="editor-card-head"><strong>{row.name??row.title}</strong>
+              {section==='jamaah' && <span className={'editor-state'+(row.active==='Ya'?' is-active':'')}>{row.active==='Ya'?'Aktif':'Nonaktif'}</span>}
+            </div>
+            <span className="editor-card-detail">{row.role||row.phone||row.place||(row.date&&row.date.replace('T',' '))||row.level||row.time||''}</span>
+            <button type="button" className="editor-edit" onClick={()=>edit(i)} aria-label={'Edit '+(row.name??row.title)}>Edit</button>
+          </li>)}
+        </ul>}
     </>}
-    {index!==null && <form onSubmit={save}>
+    {index!==null && <form className="editor-form" onSubmit={save}>
       <fieldset disabled={busy}><legend>{index===-1?'Tambah data':'Edit data'}</legend>
         {columns.map(field=>{
           const value=draft[field.key]??''
@@ -95,9 +123,9 @@ export function ContentEditor({section, request, onSaved}: {section:ContentSecti
           </label>
         })}
       </fieldset>
-      <div className="content-actions"><button disabled={busy}>{busy?'Menyimpan…':'Simpan'}</button><button type="button" disabled={busy} onClick={()=>setIndex(null)}>Batal</button></div>
+      <div className="content-actions"><button className="editor-primary" disabled={busy}>{busy?'Menyimpan…':'Simpan'}</button><button type="button" disabled={busy} onClick={()=>setIndex(null)}>Batal</button></div>
     </form>}
-    {status&&<p role="status">{status}</p>}
+    {status&&<p className="editor-feedback" role="status">{status}</p>}
     {(!doc&&status || status.startsWith('Data berubah'))&&<button onClick={()=>{setIndex(null);setDoc(null);setStatus('');setGeneration(generation+1)}}>Muat ulang data</button>}
   </section>
 }

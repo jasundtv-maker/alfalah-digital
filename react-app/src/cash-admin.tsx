@@ -4,6 +4,7 @@ import {ContentEditor,contentNames} from './admin-content'
 import type {ContentSection} from './admin-content'
 import {TelegramAdmin} from './telegram-admin'
 import {CashForm} from './cash-form'
+import {Icon} from './icons'
 import type {TelegramAction} from './telegram-admin'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
@@ -174,21 +175,26 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
   if (!cashConfigured) return <p>Konfigurasi Supabase kas belum tersedia.</p>
   return <div className="share-field">
     {token ? <>
-      <div className="content-actions">
-        <button type="button" disabled={busy || pending !== null} onClick={()=>setSection('kas')} aria-pressed={section==='kas'}>Kas</button>
-        {(Object.keys(contentNames) as ContentSection[]).map(item=><button type="button" key={item} disabled={busy || pending !== null} aria-pressed={section===item} onClick={()=>setSection(item)}>{contentNames[item]}</button>)}
-        <button type="button" disabled={busy || pending !== null} aria-pressed={section==='telegram'} onClick={()=>setSection('telegram')}>Telegram</button>
-        <button type="button" disabled={busy} onClick={() => { setToken(''); setStatus(''); setSection('kas') }}>Keluar</button>
-      </div>
+      <header className="admin-workspace-bar">
+        <nav className="admin-sections" aria-label="Menu Admin">
+          {([
+            ['kas','Kas','kas'],['jamaah',contentNames.jamaah,'grup'],
+            ['dkm',contentNames.dkm,'pengurus'],['pengumuman',contentNames.pengumuman,'pengumuman'],
+            ['pengajian',contentNames.pengajian,'kalender'],['telegram','Telegram','bagikan'],
+          ] as const).map(([key,label,icon])=><button type="button" key={key} disabled={busy || pending !== null}
+            aria-pressed={section===key} onClick={()=>setSection(key)}><Icon name={icon}/>{label}</button>)}
+        </nav>
+        <button className="admin-signout" type="button" disabled={busy} onClick={() => { setToken(''); setStatus(''); setSection('kas') }}>Keluar</button>
+      </header>
       {section==='telegram' && <TelegramAdmin request={contentRequest} run={telegramRequest}/>}
       {section!=='kas' && section!=='telegram' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
       {section!=='kas'?null:!ready ? <p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p> :
         <CashForm today={today} balances={balances} busy={busy} pending={pending} onSubmit={record}/>}
-    </> : <form onSubmit={login}>
+    </> : <form className="admin-login" onSubmit={login}>
       <p><label>Username <input name="username" value="admin" readOnly autoComplete="username"/></label></p>
       <p><label>Kata sandi <input name="password" type="password" required autoComplete="current-password"/></label></p>
       <button disabled={busy}>{busy ? 'Memeriksa…' : 'Masuk'}</button>
     </form>}
-    <p role="status">{status}</p>
+    {status&&<p className="editor-feedback" role="status">{status}</p>}
   </div>
 }

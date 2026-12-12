@@ -77,3 +77,45 @@
 @media(max-width:720px){.cash-entry{grid-template-columns:minmax(0,1fr);gap:.75rem}.dkm-track{grid-auto-columns:minmax(10rem,56%)}}
 @media(max-width:385px){.cash-definition{grid-template-columns:minmax(0,1fr)}.cash-account-grid{gap:.3rem}.cash-option-face{padding:.45rem}}
 @media(prefers-reduced-motion:reduce){.dkm-track{scroll-behavior:auto}}
+
+.admin-workspace-bar{display:flex;align-items:center;gap:.55rem;border-bottom:1px solid #2b4560;padding-bottom:.65rem;margin-bottom:1rem;min-width:0}
+.admin-sections{display:flex;flex:1;min-width:0;gap:.38rem;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#496684 #112536;padding:.2rem .25rem .35rem}
+.admin-sections button{flex:0 0 auto;display:inline-flex;align-items:center;gap:.38rem;min-height:2.6rem;white-space:nowrap;font-size:.82rem;background:#132840}
+.admin-sections button[aria-pressed=true],.mobile-brand button[aria-pressed=true]{color:#132036;background:linear-gradient(135deg,#f3dfb0,#d7ad63);border-color:#f0d291;font-weight:700;box-shadow:0 2px 9px #0b141e}
+.admin-signout{flex:none;min-height:2.55rem;font-size:.82rem;color:#c7d9eb}
+.content-editor{display:grid;gap:.75rem;min-width:0}
+.editor-heading,.editor-toolbar,.editor-controls{display:flex;align-items:center;gap:.55rem}
+.editor-heading,.editor-toolbar{justify-content:space-between;flex-wrap:wrap}
+.editor-heading h3{display:flex;align-items:center;gap:.5rem;margin:0;font-size:1rem;color:#f1d7a6}
+.editor-primary{background:linear-gradient(140deg,#f1dbab,#dfbd7b);color:#132038;border-color:#f1dbab;font-weight:700}
+.editor-controls span{font-size:.78rem;color:#b5cce4;white-space:nowrap}
+.editor-controls button{width:2.25rem;height:2.25rem;padding:0;font-size:1.2rem}
+.editor-search{display:flex;align-items:center;gap:.45rem;color:#c6daee;font-size:.83rem;min-width:0}
+.editor-search input,.content-editor .editor-form input,.content-editor .editor-form select,.content-editor .editor-form textarea,.admin-login input{
+  color:#eef6ff;background:#0d1e30;border:1px solid #385671;border-radius:.5rem;padding:.5rem .6rem;color-scheme:dark;font:inherit;
+}
+.content-editor .editor-search input{width:clamp(5rem,23vw,16rem);min-width:0}
+.editor-search input:focus-visible,.editor-form :is(input,select,textarea):focus-visible,.admin-login input:focus-visible{outline:2px solid #a3c8f4;outline-offset:1px}
+.editor-rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(12.5rem,23%);gap:.65rem;margin:0;padding:.2rem .1rem .65rem;list-style:none;overflow-x:auto;min-width:0;scroll-snap-type:x proximity;overscroll-behavior-inline:contain;scrollbar-color:#496684 #112536;scroll-behavior:smooth}
+.editor-rail-compact{grid-template-rows:repeat(2,minmax(6rem,auto))}
+.editor-card{display:grid;align-content:start;gap:.4rem;min-width:0;padding:.72rem;border:1px solid #375a7b;border-radius:.75rem;background:radial-gradient(ellipse at top right,#283b60,transparent 78%),linear-gradient(140deg,#172c45,#101f31);scroll-snap-align:start;overflow-wrap:anywhere}
+.editor-card:nth-child(3n+2){background:radial-gradient(ellipse at top right,#393254,transparent 78%),linear-gradient(140deg,#202940,#141e31)}
+.editor-card:nth-child(3n){background:radial-gradient(ellipse at top right,#205055,transparent 78%),linear-gradient(140deg,#182f42,#102331)}
+.editor-card-head{display:flex;align-items:start;justify-content:space-between;gap:.35rem}
+.editor-card-head strong{color:#f5deb1;font-size:.87rem}
+.editor-state{border:1px solid #59647b;border-radius:.35rem;padding:.12rem .32rem;font-size:.66rem;color:#c7d4e4;flex-shrink:0}
+.editor-state.is-active{border-color:#427e73;color:#b0eee1}
+.editor-card-detail{font-size:.78rem;color:#c6d8ea;min-height:1em}
+.editor-edit{justify-self:start;padding:.25rem .7rem;font-size:.76rem}
+.editor-feedback{margin:.5rem 0;padding:.65rem .75rem;background:#122940;border-left:2px solid #c5a874;border-radius:.35rem;color:#dce9f6}
+.content-editor .editor-form fieldset{background:#132639;padding:.8rem;border-color:#3c5673}
+.content-editor .editor-form legend{padding:0 .35rem;color:#f0d4a0}
+.content-editor .editor-form label{font-size:.84rem;color:#c9ddf0}
+.content-editor .editor-form textarea{resize:vertical}
+.admin-login{display:grid;gap:.7rem;max-width:25rem;padding:1rem;border:1px solid #3a5675;border-radius:.8rem;background:linear-gradient(145deg,#183754,#112337)}
+.admin-login p{margin:0}
+.admin-login label,.admin-login input{display:block;width:100%}
+.admin-login input{margin-top:.3rem}
+.admin-login button{justify-self:start;background:#ecd39c;color:#14243a;font-weight:700}
+@media(max-width:720px){.editor-rail{grid-auto-columns:minmax(10.5rem,55%)}.admin-workspace-bar{gap:.38rem}.admin-sections button,.admin-signout{min-height:2.45rem}}
+@media(prefers-reduced-motion:reduce){.editor-rail{scroll-behavior:auto}}
