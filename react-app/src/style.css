@@ -261,3 +261,22 @@
   .cash-history-panel summary, .cash-history-footer { padding-inline: .55rem; }
   .cash-history-footer > button { max-width: 100%; }
 }
+
+.app-update {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem .7rem;
+  padding: .45rem .65rem;
+  border: 1px solid #766440;
+  border-radius: .65rem;
+  background: #1e2b3b;
+  color: #f1d7a6;
+  font-size: .82rem;
+}
+.app-update button {
+  background: #f1d7a6;
+  color: #132038;
+  font-weight: 700;
+}

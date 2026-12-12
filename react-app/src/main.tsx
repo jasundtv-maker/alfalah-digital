@@ -44,17 +44,37 @@ function Panel({title,children}:{title:string;children:React.ReactNode}) {
 function App(){
  const [page,setPage]=useState<Nav>('Dashboard'),[tab,setTab]=useState<Tab>('Hari Ini'),[date,setDate]=useState(()=>dateWib(Date.now())),[online,setOnline]=useState(navigator.onLine)
  useEffect(()=>{const change=()=>setOnline(navigator.onLine);window.addEventListener('online',change);window.addEventListener('offline',change);const timer=setInterval(()=>setDate(dateWib(Date.now())),30000);return()=>{clearInterval(timer);window.removeEventListener('online',change);window.removeEventListener('offline',change)}},[])
+ const [availableUpdate,setAvailableUpdate]=useState<ServiceWorker|null>(null)
  useEffect(() => {
   if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return
   const workers = navigator.serviceWorker
   let controlled = Boolean(workers.controller)
+  let active = true
+  let registered: ServiceWorkerRegistration | undefined
+  let installing: ServiceWorker | null = null
+  const offer = () => {
+   if (!active || !workers.controller) return
+   const waiting = registered?.waiting ?? (installing?.state === 'installed' ? installing : null)
+   if (waiting) setAvailableUpdate(waiting)
+  }
+  const observe = () => {
+   installing?.removeEventListener('statechange', offer)
+   installing = registered?.installing ?? null
+   installing?.addEventListener('statechange', offer)
+   offer()
+  }
   const onControllerChange = () => {
    if (controlled) location.reload()
    controlled = true
   }
   workers.addEventListener('controllerchange', onControllerChange)
   const registration = workers.register('/sw.js', { updateViaCache: 'none' })
-  registration.catch(console.error)
+  void registration.then(value => {
+   if (!active) return
+   registered = value
+   registered.addEventListener('updatefound', observe)
+   observe()
+  }).catch(console.error)
   const update = () => {
    if (document.visibilityState === 'visible' && navigator.onLine) {
     void registration.then((worker) => worker.update()).catch(console.error)
@@ -62,7 +82,12 @@ function App(){
   }
   document.addEventListener('visibilitychange', update)
   window.addEventListener('online', update)
+  const timer = window.setInterval(update, 60000)
   return () => {
+   active = false
+   window.clearInterval(timer)
+   registered?.removeEventListener('updatefound', observe)
+   installing?.removeEventListener('statechange', offer)
    workers.removeEventListener('controllerchange', onControllerChange)
    document.removeEventListener('visibilitychange', update)
    window.removeEventListener('online', update)
@@ -84,6 +109,10 @@ function App(){
  function go(next:Nav){setPage(next);setTab('Hari Ini');window.scrollTo({top:0})}
  return <div className="layout"><aside className="sidebar"><div className="identitas-masjid"><img src="/alfalah-logo-192.png" alt="Masjid Jami Al-Falah" width="112" height="112"/></div><p>Mode Aplikasi</p><div className="mode"><button className={page!=='Admin'?'active':''} onClick={()=>go('Dashboard')}><Icon name="grup"/>Jamaah</button><button className={page==='Admin'?'active':''} onClick={()=>go('Admin')}><Icon name="kunci"/>Admin</button></div><nav aria-label="Menu Jamaah"><p>Menu Jamaah</p>{nav.map(([name,icon])=><button key={name} className={page===name?'active':''} onClick={()=>go(name)}><Icon name={icon}/>{name}</button>)}</nav></aside>
  <main><header className="mobile-brand"><img src="/alfalah-logo-192.png" alt="" width="40" height="40"/><strong>Masjid Jami Al-Falah</strong><button className={page==='Admin'?'active':''} aria-pressed={page==='Admin'} onClick={()=>go('Admin')}><Icon name="kunci"/>Admin</button></header>
+ {availableUpdate && <div className="app-update" role="status">
+  <span>Versi baru Al-Falah tersedia.</span>
+  <button type="button" onClick={()=>availableUpdate.postMessage({type:'ACTIVATE_UPDATE'})}>Perbarui sekarang</button>
+ </div>}
  {!online && <div className="preview-note">Offline · Jadwal estimasi lokal</div>}
  {page==='Dashboard'?<><section className="banner-masjid"><MovingTitle heading>Selamat Datang di Masjid Jami Al-Falah</MovingTitle><p>Assalamu'alaikum Warahmatullahi Wabarakatuh.</p><div className="banner-meta"><p className="banner-tanggal"><Icon name="kalender"/>Cianjur · {dateLabel}</p><p className="rekening-donasi"><Icon name="kas"/><span>Rekening Donasi BSI <strong>7380500447</strong> a.n. Masjid Jami Al-Falah</span></p></div></section>
  <Realtime view="clock" date={date} onDay={setDate}/><div className="money-grid">{accounts.map((name,i)=><MoneyCard key={name} name={name} theme={['mosque','book','lantern'][i]} art={[mosque,book,lantern][i]} balance={balances?.[i]}/>)}</div>
