@@ -30,3 +30,13 @@ Dari `react-app`, jalankan `npm ci`, `npm run build`, dan `npm test`. Cloudflare
 ## Verifikasi produksi
 
 Build yang terverifikasi di domain pendek menggunakan deployment `3c37784b`. Pengaturan produksi sempat memuat nilai yang berbeda dari pratinjau dan diperbaiki sebelum verifikasi. Navigasi desktop dan metadata PWA lolos pemeriksaan. UI publik menampilkan 42 baris pada tiga kas dan hanya satu pengeluaran Madrasah Rp50.000. Pemeriksaan izin Supabase mengonfirmasi `anon` bisa menjalankan fungsi baca tanpa izin tulis langsung atau melalui RPC pencatatan.
+
+## Ekspor CSV dan kelanjutan laporan
+
+- Kandidat CSV `7548597603de8e1bfffc935bbc124052d1f8bdb5` diuji dengan unduhan nyata di pratinjau. CSV Kas Masjid berisi 19 baris dan total Rp15.612.500 masuk serta Rp5.813.500 keluar. Kandidat dipromosikan melalui fast-forward pada branch produksi.
+- Laporan periodik Admin berada di branch pekerjaan. Migrasi `202612120009_admin_cash_report.sql` harus diterapkan sebelum halaman ini digunakan. RPC baca ini memerlukan akun Admin Kas, menampilkan maksimum 50 transaksi per halaman, dan menggunakan semua baris yang cocok untuk total. Petugas berasal dari kolom historis `legacy_operator`. Draf WhatsApp bulanan memakai hasil agregasi Supabase dan pengguna memilih penerima di WhatsApp.
+- Uji regresi aman dilakukan dengan hasil pembacaan atau akun/lingkungan uji tanpa transaksi atau pesan sungguhan.
+
+## Saat menggunakan Streamlit sebagai cadangan
+
+Gunakan Streamlit untuk membaca data lama. Catat transaksi baru hanya di React/Supabase. Jika React tidak tersedia, catat bukti dan nominal di daftar sementara yang dipegang bendahara. Setelah React pulih, cocokkan daftar dengan riwayat Supabase sebelum memasukkan transaksi yang belum tercatat. Jika penyimpanan sempat timeout, periksa laporan sebelum mengulang atau gunakan tombol coba simpan untuk transaksi yang sama. Simpan daftar sementara untuk audit dan tandai transaksi yang sudah direkonsiliasi.

@@ -16,3 +16,9 @@ Audit kode Streamlit (`app.py`, modul dashboard, jadwal, dan pengingat) terhadap
 | Streamlit | Tersedia sebagai cadangan. | Jika memakai cadangan, perhatikan pencatatan React berada di Supabase. Perlu prosedur cadangan yang mencegah penulisan ganda di dua sumber. |
 
 Fungsi publik yang disetujui mengembalikan tanggal, kategori, keterangan dan nominal. Skema buku kas privat. Izin tulis tetap dibatasi admin melalui RPC. Pengujian tidak menulis transaksi asli.
+
+## Tahap pengembangan berikutnya
+
+- CSV publik diuji melalui unduhan nyata. Cakupannya mengikuti riwayat terbaru yang sudah disetujui.
+- Admin Laporan Kas disiapkan untuk periode harian, bulanan, tahunan, rentang tanggal dan semua waktu. Pencarian mencakup seluruh riwayat dan hasil dipaginasi. Draf WhatsApp bulanan berasal dari agregat periode Supabase. SQL baru dan uji sesi Admin masih menjadi prasyarat rilis laporan ini.
+- Prosedur penggunaan Streamlit saat gangguan tersedia di dokumen serah terima. Saldo offline tidak ditampilkan oleh React saat ini sehingga saldo lama tidak disajikan sebagai saldo terkini.
