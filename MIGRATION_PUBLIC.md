@@ -8,9 +8,18 @@ Catat transaksi baru hanya melalui React. Jika layanan terganggu, simpan bukti d
 - WhatsApp otomatis tetap OFF sambil menunggu pemeriksaan perangkat pengirim, penjadwal, cakupan penerima, serta persetujuan pemilik.
 - Pengujian dilakukan tanpa transaksi kas nyata atau pengiriman ke jamaah.
 
-## Pemeriksaan sebelum penutupan
+## Penutupan migrasi inti
 
-Verifikasi penyimpanan Kalender DKM, kesiapan perangkat dan jadwal WhatsApp, aset galeri yang telah memiliki izin, serta instalasi dan pembaruan PWA pada HP fisik. Gunakan catatan serah terima privat untuk rekonsiliasi kas, cadangan, dan referensi rollback.
+- Data Google Sheets yang dipakai Streamlit cocok dengan cadangan setempat setelah penyamaan format tanggal. Seluruh transaksi historis dan total per kas cocok dengan Supabase. Transaksi yang kemudian masuk melalui React diverifikasi terpisah dalam rekonsiliasi baca-saja.
+- Identitas, kontak dan status jamaah, struktur DKM, pengaturan pengajian, serta isi pengumuman diverifikasi. Perbedaan pada data jamaah terbatas pada kapitalisasi catatan. Daftar Admin menampilkan seluruh rekaman terkait. Pengumuman publik tetap mengikuti masa aktif.
+- Jadwal pengajian publik mengikuti hari kegiatan Streamlit. Hari pengingat dalam arsip dapat berbeda dari hari kegiatan. Log pengiriman lama dan status rotasi historis disimpan dalam cadangan privat. Riwayat React mencatat pengiriman dari sistem baru.
+- Kalender DKM berhasil disimpan melalui sesi Admin dengan nilai yang sama. Tombol pembaruan PWA berhasil memuat versi terbaru di browser. Uji instalasi pada HP fisik masuk pemeliharaan.
+- Galeri menggunakan banner lama yang sudah dipublikasikan. Audit aset repositori tidak menemukan foto dokumentasi tambahan untuk dipindahkan.
+- Prosedur pemulihan dan hasil rinci rekonsiliasi disimpan bersama catatan privat.
+
+## Aktivasi WhatsApp
+
+WhatsApp otomatis tetap OFF dan antrean kosong saat audit. Skrip penjadwal sudah tersedia. Aktivasi memerlukan verifikasi perangkat oleh backend, konfigurasi penjadwal dan kredensial di Supabase, pemeriksaan jadwal eksternal, serta persetujuan khusus pemilik. Workflow pengingat pada cabang utama Streamlit memakai Telegram. Skrip WhatsApp lama tidak dijalankan oleh workflow tersebut. Pastikan penjadwal di luar repositori juga diperiksa sebelum mengaktifkan WhatsApp.
 
 ## Audit lanjutan
 
