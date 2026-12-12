@@ -30,15 +30,37 @@ function Realtime({view,date,onDay}:{view:'clock'|'prayer';date:string;onDay:(d:
 function MoneyCard({name,theme,art}:{name:string;theme:string;art:string}){return <article className={'kartu-saldo kartu-'+theme} style={{'--ornamen-kartu':'url("'+art+'")'} as React.CSSProperties}><div className="dekorasi-bank"><span className="chip-kartu"/><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 9q3 3 0 6m4-8q5 5 0 10m4-12q7 7 0 14m4-16q9 9 0 18"/></svg></div><p>{name}</p><strong>Rp —</strong><small>Data belum terhubung</small></article>}
 function NotConnected({title}:{title:string}){return <section className="panel"><h2>{title}</h2><p>Data dan fungsi ini belum dimigrasikan. Gunakan aplikasi Streamlit resmi untuk informasi dan transaksi yang sebenarnya.</p><a className="button" href={legacy} target="_blank" rel="noreferrer">Buka aplikasi lama</a></section>}
 function App(){
- const [page,setPage]=useState<Nav>('Dashboard'),[tab,setTab]=useState<Tab>('Hari Ini'),[date,setDate]=useState(()=>dateWib(Date.now())),[waiting,setWaiting]=useState<ServiceWorker|null>(null),[online,setOnline]=useState(navigator.onLine)
+ const [page,setPage]=useState<Nav>('Dashboard'),[tab,setTab]=useState<Tab>('Hari Ini'),[date,setDate]=useState(()=>dateWib(Date.now())),[online,setOnline]=useState(navigator.onLine)
  useEffect(()=>{const change=()=>setOnline(navigator.onLine);window.addEventListener('online',change);window.addEventListener('offline',change);const timer=setInterval(()=>setDate(dateWib(Date.now())),30000);return()=>{clearInterval(timer);window.removeEventListener('online',change);window.removeEventListener('offline',change)}},[])
- useEffect(()=>{if(!('serviceWorker'in navigator)||!import.meta.env.PROD)return;let disposed=false;let refreshing=false;const reload=()=>{if(!refreshing){refreshing=true;location.reload()}};navigator.serviceWorker.addEventListener('controllerchange',reload);navigator.serviceWorker.register('/sw.js').then(reg=>{if(disposed)return;if(reg.waiting&&navigator.serviceWorker.controller)setWaiting(reg.waiting);reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)setWaiting(reg.waiting??worker)})})}).catch(()=>{});return()=>{disposed=true;navigator.serviceWorker.removeEventListener('controllerchange',reload)}},[])
+ useEffect(() => {
+  if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return
+  const workers = navigator.serviceWorker
+  let controlled = Boolean(workers.controller)
+  const onControllerChange = () => {
+   if (controlled) location.reload()
+   controlled = true
+  }
+  workers.addEventListener('controllerchange', onControllerChange)
+  const registration = workers.register('/sw.js', { updateViaCache: 'none' })
+  registration.catch(console.error)
+  const update = () => {
+   if (document.visibilityState === 'visible' && navigator.onLine) {
+    void registration.then((worker) => worker.update()).catch(console.error)
+   }
+  }
+  document.addEventListener('visibilitychange', update)
+  window.addEventListener('online', update)
+  return () => {
+   workers.removeEventListener('controllerchange', onControllerChange)
+   document.removeEventListener('visibilitychange', update)
+   window.removeEventListener('online', update)
+  }
+ }, [])
  const dateLabel=new Intl.DateTimeFormat('id-ID',{dateStyle:'full',timeZone:'Asia/Jakarta'}).format(new Date(date+'T12:00:00+07:00'))
  function go(next:Nav){setPage(next);setTab('Hari Ini');window.scrollTo({top:0})}
  return <div className="layout"><aside className="sidebar"><div className="identitas-masjid"><Icon name="masjid"/><span>Masjid Jami<br/>Al-Falah</span></div><p>Mode Aplikasi</p><div className="mode"><button className={page!=='Admin'?'active':''} onClick={()=>go('Dashboard')}><Icon name="grup"/>Jamaah</button><button className={page==='Admin'?'active':''} onClick={()=>go('Admin')}><Icon name="kunci"/>Admin</button></div><nav aria-label="Menu Jamaah"><p>Menu Jamaah</p>{nav.map(([name,icon])=><button key={name} className={page===name?'active':''} onClick={()=>go(name)}><Icon name={icon}/>{name}</button>)}</nav></aside>
  <main><header className="mobile-brand"><Icon name="masjid"/><strong>Masjid Jami Al-Falah</strong><button onClick={()=>go('Admin')}><Icon name="kunci"/>Admin</button></header>
  <div className="preview-note">Versi React · pratinjau migrasi · {online?'Data kas dan pengaturan belum terhubung':'Offline — jadwal estimasi lokal'}. <a href={legacy} target="_blank" rel="noreferrer">Aplikasi resmi lama</a></div>
- {waiting&&<div className="preview-note">Pembaruan tersedia. <button onClick={()=>waiting.postMessage('SKIP_WAITING')}>Perbarui sekarang</button></div>}
  {page==='Dashboard'?<><section className="banner-masjid"><MovingTitle heading>Selamat Datang di Masjid Jami Al-Falah</MovingTitle><p>Assalamu'alaikum Warahmatullahi Wabarakatuh.</p><div className="banner-meta"><p className="banner-tanggal"><Icon name="kalender"/>Cianjur · {dateLabel}</p><p className="rekening-donasi"><Icon name="kas"/><span>Rekening Donasi BSI <strong>7380500447</strong> <span className="rekening-nama">a.n. Masjid Jami Al-Falah</span></span></p></div></section>
  <Realtime view="clock" date={date} onDay={setDate}/><div className="money-grid"><MoneyCard name="Kas Masjid" theme="mosque" art={mosque}/><MoneyCard name="Kas Madrasah" theme="book" art={book}/><MoneyCard name="Iuran PHBI" theme="lantern" art={lantern}/></div>
  <nav className="dashboard-tabs" aria-label="Bagian dashboard">{tabs.map(([name,icon])=><button key={name} className={tab===name?'active':''} onClick={()=>setTab(name)}><Icon name={icon}/>{name}</button>)}</nav>
