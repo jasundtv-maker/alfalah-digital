@@ -44,3 +44,10 @@ Gunakan Streamlit untuk membaca data lama. Catat transaksi baru hanya di React/S
 ## Verifikasi Laporan Kas Admin
 
 SQL laporan Admin sudah dipasang. Pratinjau dengan sesi Admin membaca 42 transaksi, menemukan lima transaksi Madrasah dengan pencarian kotak amal, dan menyiapkan draf Desember dengan pengeluaran Rp150.000. Kandidat f57ff95 dipromosikan ke branch produksi setelah pemeriksaan.
+
+## Pengaturan rotasi dan broadcast WhatsApp
+
+- Migrasi 010 menambahkan empat slot rotasi opsional untuk Malam Rebo dan Senenan Ibu-Ibu. Pengisi manual tetap didahulukan. Slot kosong mengikuti rotasi sebelumnya.
+- Migrasi 011 menyiapkan antrean privat, sakelar awal OFF, deduplikasi nomor per broadcast, dan jeda minimal lima menit antar klaim. Nomor pengirim disimpan dalam konfigurasi privat saat perangkat disambungkan. Nomor aktual ditentukan perangkat Fonnte yang terhubung ke token.
+- Sebelum aktivasi, hubungkan perangkat pengirim yang disetujui, simpan `ALFALAH_FONNTE_TOKEN` dan `ALFALAH_WA_SCHEDULER_KEY` di Supabase, deploy fungsi `wa-broadcast`, dan verifikasi penjadwal privat. Pastikan pengingat Streamlit tidak mengirim kampanye yang sama. Jangan antrekan pesan uji kepada jamaah.
+- Status diterima penyedia belum membuktikan pesan sampai. Klaim dengan hasil tak pasti perlu diperiksa di penyedia sebelum dipertimbangkan untuk pengiriman ulang.

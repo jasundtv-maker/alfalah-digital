@@ -4,6 +4,7 @@ import {ContentEditor,contentNames} from './admin-content'
 import type {ContentSection} from './admin-content'
 import {TelegramAdmin} from './telegram-admin'
 import {CashForm} from './cash-form'
+import {WhatsAppAdmin} from './whatsapp-admin'
 import {AdminCashReport} from './admin-cash-report'
 import {Icon} from './icons'
 import {AdminPassword} from './admin-password'
@@ -100,7 +101,7 @@ type Entry = {
 
 export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { today: string; balances: number[] | null; onRecorded: () => void; onContentSaved: () => void }) {
   const [token, setToken] = useState('')
-  const [section, setSection] = useState<ContentSection|'kas'|'telegram'|'password'|'laporan'>('kas')
+  const [section, setSection] = useState<ContentSection|'kas'|'telegram'|'password'|'laporan'|'whatsapp'>('kas')
   const telegramRequest = useCallback((action:TelegramAction) =>
     request<{state:string;destination?:string;sent?:number;attempted?:number}>('/functions/v1/cash-telegram',{action},token),[token])
   const contentRequest = useCallback(<T,>(name:string,args:object) => rpc<T>(name,args,token),[token])
@@ -260,16 +261,17 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
           {([
             ['kas','Kas','kas'],['laporan','Laporan Kas','grafik'],['jamaah',contentNames.jamaah,'grup'],
             ['dkm',contentNames.dkm,'pengurus'],['pengumuman',contentNames.pengumuman,'pengumuman'],
-            ['pengajian',contentNames.pengajian,'kalender'],['telegram','Telegram','bagikan'],['password','Ganti kata sandi','kunci'],
+            ['pengajian',contentNames.pengajian,'kalender'],['whatsapp','WhatsApp','pesan'],['telegram','Telegram','bagikan'],['password','Ganti kata sandi','kunci'],
           ] as const).map(([key,label,icon])=><button type="button" key={key} disabled={busy || pending !== null}
             aria-pressed={section===key} onClick={()=>setSection(key)}><Icon name={icon}/>{label}</button>)}
         </nav>
         <button className="admin-signout" type="button" disabled={busy} onClick={()=>void signOut()}>Keluar</button>
       </header>
+      {section==='whatsapp' && <WhatsAppAdmin request={contentRequest}/>}
       {section==='telegram' && <TelegramAdmin request={contentRequest} run={telegramRequest}/>}
       {section==='password' && <AdminPassword change={changePassword}/>}
       {section==='laporan' && <AdminCashReport today={today} request={contentRequest}/>}
-      {section!=='laporan' && section!=='kas' && section!=='telegram' && section!=='password' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
+      {section!=='whatsapp' && section!=='laporan' && section!=='kas' && section!=='telegram' && section!=='password' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
       {section!=='kas'?null:!ready ? <p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p> :
         <CashForm today={today} balances={balances} busy={busy} pending={pending} onSubmit={record}/>}
     </> : <form className="admin-login" onSubmit={login}>

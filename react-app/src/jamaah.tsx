@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {Icon} from './icons'
 
-export type StudySetting = {title:string;speaker:string;place:string;time:string}
+export type StudySetting = {title:string;speaker:string;place:string;time:string;rotation?:(string|null)[]}
 const weekly = [
   { title: 'Pengajian Salasaan', day: 1, start: '19:30', end: '21:30', rotation: [] },
   { title: 'Pengajian Malam Rebo', day: 2, start: '19:30', end: '21:30', anchor: '2026-06-16', rotation: ['Ustadz Ihin', 'Ustadz Nanang', 'Ustadz Jujun', 'Aang Deden'] },
@@ -31,9 +31,10 @@ function studyAgenda(date: string, now: number, settings: StudySetting[]) {
     const duration = validRange ? configuredEnd! - start : timeMs(item.end) - timeMs(item.start)
     if (day + start + duration <= now) day += 7 * dayMs
     const week = item.anchor ? Math.floor((day - Date.parse(item.anchor + 'T00:00:00+07:00')) / (7 * dayMs)) : 0
+    const slot = (week % 4 + 4) % 4
     return {
       title: item.title, start: day + start, end: day + start + duration,
-      speaker: setting?.speaker.trim() || item.rotation[(week % 4 + 4) % 4],
+      speaker: setting?.speaker.trim() || setting?.rotation?.[slot]?.trim() || item.rotation[slot],
       place: setting?.place.trim(),
       timeLabel: afterIsha ? setting?.time : undefined,
     }

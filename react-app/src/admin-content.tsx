@@ -34,7 +34,12 @@ export function ContentEditor({section, request, onSaved}: {section:ContentSecti
   const [status,setStatus] = useState('')
   const [search,setSearch] = useState('')
   const [generation,setGeneration] = useState(0)
-  const columns=fields[section]
+  const rotationTitle = draft.title?.trim().toLowerCase()
+  const showRotation = section === 'pengajian' &&
+    (rotationTitle === 'pengajian malam rebo' || rotationTitle === 'pengajian senenan ibu-ibu')
+  const columns = showRotation ? [...fields[section], ...[1,2,3,4].map(number => ({
+    key:'speaker_week_'+number, label:'Pengisi rotasi '+number,
+  } as Field))] : fields[section]
   const isJamaah=section==='jamaah'
   const listRef=useRef<HTMLUListElement>(null)
   const query=search.trim().toLowerCase()

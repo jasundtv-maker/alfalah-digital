@@ -24,3 +24,5 @@ Fungsi publik yang disetujui mengembalikan tanggal, kategori, keterangan dan nom
 - Prosedur penggunaan Streamlit saat gangguan tersedia di dokumen serah terima. Saldo offline tidak ditampilkan oleh React saat ini sehingga saldo lama tidak disajikan sebagai saldo terkini.
 
 Laporan Kas Admin sudah lulus pemeriksaan SQL dan pratinjau dengan sesi Admin. Draf WhatsApp bulanan diverifikasi dari hasil Supabase tanpa mengirim pesan.
+
+- Rotasi empat pengisi, sakelar WhatsApp, dan antrean broadcast sedang disiapkan di branch migrasi. Pengaktifan butuh migrasi Supabase, sambungan perangkat pengirim, penjadwal, dan pemeriksaan pengiriman ganda dengan jalur lama. Draf WhatsApp bulanan dan laporan kas produksi sudah tersedia.
