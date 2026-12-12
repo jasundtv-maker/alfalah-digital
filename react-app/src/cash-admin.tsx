@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+
+const url = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+export const useSupabaseCash = import.meta.env.DEV || import.meta.env.VITE_CASH_BACKEND === 'supabase'
+const cashConfigured = Boolean(url && key)
+
+class RequestError extends Error {
+  status: number
+  constructor(status: number) {
+    super('Permintaan Supabase gagal')
+    this.status = status
+  }
+}
+
+async function request<T>(path: string, data: object, token?: string): Promise<T> {
+  const response = await fetch(url + path, {
+    method: 'POST',
+    headers: {
+      apikey: key,
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    },
+    cache: 'no-store',
+    body: JSON.stringify(data),
+    signal: AbortSignal.timeout(12000),
+  })
+  if (!response.ok) throw new RequestError(response.status)
+  return response.json() as Promise<T>
+}
+
+const rpc = <T,>(name: string, data: object, token?: string) =>
+  request<T>('/rest/v1/rpc/' + name, data, token)
+
+export function useCashBalances(online: boolean) {
+  const [balances, setBalances] = useState<number[] | null>(null)
+  const refresh = useCallback(async () => {
+    if (!useSupabaseCash || !online || !cashConfigured) return
+    try {
+      setBalances(await rpc<number[] | null>('alfalah_cash_balances', {}))
+    } catch {
+      setBalances(null)
+    }
+  }, [online])
+  useEffect(() => {
+    void refresh()
+    const timer = window.setInterval(refresh, 90000)
+    return () => window.clearInterval(timer)
+  }, [refresh])
+  return { balances: online ? balances : null, refresh }
+}
+
+type Entry = {
+  entry_id: string
+  cash_account: string
+  cash_date: string
+  cash_description: string
+  cash_income: number
+  cash_expense: number
+}
+
+export function CashAdmin({ today, onRecorded }: { today: string; onRecorded: () => void }) {
+  const [token, setToken] = useState('')
+  const [ready, setReady] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState('')
+  const [pending, setPending] = useState<Entry | null>(null)
+
+  async function login(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    const fields = new FormData(event.currentTarget)
+    setBusy(true)
+    setStatus('')
+    try {
+      const session = await request<{ access_token: string }>('/auth/v1/token?grant_type=password', {
+        email: String(fields.get('email')).trim(),
+        password: String(fields.get('password')),
+      })
+      setReady(await rpc<boolean>('alfalah_cash_admin_status', {}, session.access_token))
+      setToken(session.access_token)
+    } catch {
+      setStatus('Login gagal atau akun belum diberi akses kas.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function record(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || !token || !ready) return
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    const amount = Number(fields.get('amount'))
+    const description = String(fields.get('description')).trim()
+    if (!pending && (!Number.isSafeInteger(amount) || amount < 1 || !description)) {
+      setStatus('Isi keterangan dan nominal rupiah bulat.')
+      return
+    }
+    const income = fields.get('kind') === 'income'
+    const entry = pending ?? {
+      entry_id: crypto.randomUUID(),
+      cash_account: String(fields.get('account')),
+      cash_date: String(fields.get('date')),
+      cash_description: description,
+      cash_income: income ? amount : 0,
+      cash_expense: income ? 0 : amount,
+    }
+    setPending(entry)
+    setBusy(true)
+    setStatus('')
+    try {
+      await rpc<string>('alfalah_cash_record', entry, token)
+      form.reset()
+      setPending(null)
+      setStatus('Transaksi tersimpan di Supabase.')
+      onRecorded()
+    } catch (error) {
+      if (error instanceof RequestError && [401, 403].includes(error.status)) {
+        setToken('')
+        setStatus('Sesi atau akses berakhir. Masuk kembali untuk mencoba transaksi yang sama.')
+      } else if (error instanceof RequestError && error.status >= 400 && error.status < 500) {
+        setPending(null)
+        setStatus('Supabase menolak transaksi. Periksa isian atau hubungi pengelola kas.')
+      } else {
+        setStatus('Status simpan belum pasti. Coba lagi dengan transaksi yang sama.')
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!cashConfigured) return <p>Konfigurasi Supabase kas belum tersedia.</p>
+  return <div className="share-field">
+    {token ? <>
+      <button type="button" disabled={busy} onClick={() => { setToken(''); setStatus('') }}>Keluar</button>
+      {!ready ? <p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p> : <form onSubmit={record}>
+        <fieldset disabled={busy || pending !== null}>
+          <legend>Input kas</legend>
+          <p><label>Kas <select name="account"><option value="masjid">Masjid</option><option value="madrasah">Madrasah</option><option value="rajaban">Iuran PHBI Rajaban</option></select></label></p>
+          <p><label>Tanggal <input required type="date" name="date" defaultValue={today} max={today}/></label></p>
+          <p><label>Jenis <select name="kind"><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select></label></p>
+          <p><label>Nominal (Rp) <input required type="number" inputMode="numeric" name="amount" min="1" max="999999999999" step="1"/></label></p>
+          <label>Keterangan <textarea required name="description" maxLength={500} rows={3}/></label>
+        </fieldset>
+        <button disabled={busy}>{busy ? 'Menyimpan…' : pending ? 'Coba simpan lagi' : 'Simpan transaksi'}</button>
+      </form>}
+    </> : <form onSubmit={login}>
+      <p><label>Email admin <input name="email" type="email" required autoComplete="username"/></label></p>
+      <p><label>Kata sandi <input name="password" type="password" required autoComplete="current-password"/></label></p>
+      <button disabled={busy}>{busy ? 'Memeriksa…' : 'Masuk'}</button>
+    </form>}
+    <p role="status">{status}</p>
+  </div>
+}

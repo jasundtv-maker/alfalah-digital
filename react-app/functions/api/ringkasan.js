@@ -68,16 +68,22 @@ function balance(rows, mosque = false) {
   return total;
 }
 
-export async function onRequestGet() {
+export async function onRequestGet({ request } = {}) {
+  const dkmRequest = readSheet('Struktur DKM', ['Tingkat', 'Jabatan', 'Nama']);
+  const formatDkm = rows => rows?.flatMap(([, role, name]) => role?.trim() && name?.trim() ? [{ role, name }] : []) ?? null;
+  const headers = { 'Cache-Control': 'no-store' };
+  if (request && new URL(request.url).searchParams.get('dkm') === '1') {
+    return Response.json({ balances: [], dkm: formatDkm(await dkmRequest) }, { headers });
+  }
   const ledger = ['Tanggal', 'Keterangan', 'Masuk', 'Keluar', 'Petugas'];
   const [mosque, school, rajaban, dkm] = await Promise.all([
     readSheet('Kas Masjid', ['Tanggal', 'Jenis', 'Kategori', 'Keterangan', 'Jumlah', 'Petugas']),
     readSheet('Kas Madrasah', ledger),
     readSheet('Kas Rajaban', ledger),
-    readSheet('Struktur DKM', ['Tingkat', 'Jabatan', 'Nama']),
+    dkmRequest,
   ]);
   return Response.json({
     balances: [balance(mosque, true), balance(school), balance(rajaban)],
-    dkm: dkm?.flatMap(([, role, name]) => role?.trim() && name?.trim() ? [{ role, name }] : []) ?? null,
-  }, { headers: { 'Cache-Control': 'no-store' } });
+    dkm: formatDkm(dkm),
+  }, { headers });
 }

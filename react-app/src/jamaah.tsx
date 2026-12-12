@@ -83,7 +83,7 @@ export const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', curren
 type Member = { role: string; name: string }
 type Summary = { balances: (number | null)[]; dkm: Member[] | null }
 
-export function useSummary(online: boolean) {
+export function useSummary(online: boolean, dkmOnly: boolean) {
   const [summary, setSummary] = useState<Summary | null>(null)
   useEffect(() => {
     if (!online) return
@@ -93,7 +93,7 @@ export function useSummary(online: boolean) {
       const request = new AbortController()
       active = request
       try {
-        const response = await fetch('/api/ringkasan', { signal: request.signal })
+        const response = await fetch(dkmOnly ? '/api/ringkasan?dkm=1' : '/api/ringkasan', { signal: request.signal })
         if (!response.ok) throw new Error('Ringkasan tidak tersedia')
         const data: Summary = await response.json()
         if (!request.signal.aborted) setSummary(data)
@@ -104,7 +104,7 @@ export function useSummary(online: boolean) {
     void refresh()
     const timer = setInterval(refresh, 90000)
     return () => { active.abort(); clearInterval(timer) }
-  }, [online])
+  }, [online, dkmOnly])
   return online ? summary : null
 }
 
