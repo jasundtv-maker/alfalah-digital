@@ -26,3 +26,6 @@ Fungsi publik yang disetujui mengembalikan tanggal, kategori, keterangan dan nom
 Laporan Kas Admin sudah lulus pemeriksaan SQL dan pratinjau dengan sesi Admin. Draf WhatsApp bulanan diverifikasi dari hasil Supabase tanpa mengirim pesan.
 
 - Rotasi empat pengisi, sakelar WhatsApp, dan antrean broadcast sedang disiapkan di branch migrasi. Pengaktifan butuh migrasi Supabase, sambungan perangkat pengirim, penjadwal, dan pemeriksaan pengiriman ganda dengan jalur lama. Draf WhatsApp bulanan dan laporan kas produksi sudah tersedia.
+
+- Supabase sudah menerima pengaturan rotasi dan antrean WhatsApp. Fungsi worker tersedia. Pengiriman produksi masih OFF dan menunggu penjadwal serta validasi perangkat pengirim.
+- Menu Kotak Amal, kategori, dan petugas disiapkan dengan RPC tambahan yang mempertahankan ID percobaan ulang dan alur Telegram. Tidak ada perubahan massal ke data lama. Rilis frontend yang memanggil RPC ini bergantung pada pemasangan migrasi 012.

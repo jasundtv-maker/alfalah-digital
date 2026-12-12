@@ -97,11 +97,13 @@ type Entry = {
   cash_description: string
   cash_income: number
   cash_expense: number
+  cash_category: string
+  cash_operator: string
 }
 
 export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { today: string; balances: number[] | null; onRecorded: () => void; onContentSaved: () => void }) {
   const [token, setToken] = useState('')
-  const [section, setSection] = useState<ContentSection|'kas'|'telegram'|'password'|'laporan'|'whatsapp'>('kas')
+  const [section, setSection] = useState<ContentSection|'kas'|'telegram'|'password'|'laporan'|'whatsapp'|'kotak'>('kas')
   const telegramRequest = useCallback((action:TelegramAction) =>
     request<{state:string;destination?:string;sent?:number;attempted?:number}>('/functions/v1/cash-telegram',{action},token),[token])
   const contentRequest = useCallback(<T,>(name:string,args:object) => rpc<T>(name,args,token),[token])
@@ -224,6 +226,8 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
       cash_account: String(fields.get('account')),
       cash_date: String(fields.get('date')),
       cash_description: description,
+      cash_category: String(fields.get('category')),
+      cash_operator: String(fields.get('operator')).trim(),
       cash_income: income ? amount : 0,
       cash_expense: income ? 0 : amount,
     }
@@ -231,7 +235,7 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
     setBusy(true)
     setStatus('')
     try {
-      await rpc<string>('alfalah_cash_record', entry, token)
+      await rpc<string>('alfalah_cash_record_details', entry, token)
       form.reset()
       setPending(null)
       setStatus('Transaksi tersimpan di Supabase.')
@@ -259,7 +263,7 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
       <header className="admin-workspace-bar">
         <nav className="admin-sections" aria-label="Menu Admin">
           {([
-            ['kas','Kas','kas'],['laporan','Laporan Kas','grafik'],['jamaah',contentNames.jamaah,'grup'],
+            ['kas','Kas','kas'],['kotak','Kotak Amal','kotak'],['laporan','Laporan Kas','grafik'],['jamaah',contentNames.jamaah,'grup'],
             ['dkm',contentNames.dkm,'pengurus'],['pengumuman',contentNames.pengumuman,'pengumuman'],
             ['pengajian',contentNames.pengajian,'kalender'],['whatsapp','WhatsApp','pesan'],['telegram','Telegram','bagikan'],['password','Ganti kata sandi','kunci'],
           ] as const).map(([key,label,icon])=><button type="button" key={key} disabled={busy || pending !== null}
@@ -271,9 +275,9 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
       {section==='telegram' && <TelegramAdmin request={contentRequest} run={telegramRequest}/>}
       {section==='password' && <AdminPassword change={changePassword}/>}
       {section==='laporan' && <AdminCashReport today={today} request={contentRequest}/>}
-      {section!=='whatsapp' && section!=='laporan' && section!=='kas' && section!=='telegram' && section!=='password' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
-      {section!=='kas'?null:!ready ? <p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p> :
-        <CashForm today={today} balances={balances} busy={busy} pending={pending} onSubmit={record}/>}
+      {section!=='kotak' && section!=='whatsapp' && section!=='laporan' && section!=='kas' && section!=='telegram' && section!=='password' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
+      {section!=='kas'&&section!=='kotak'?null:!ready ? <p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p> :
+        <CashForm key={section} donation={section==='kotak'} today={today} balances={balances} busy={busy} pending={pending} onSubmit={record}/>}
     </> : <form className="admin-login" onSubmit={login}>
       <p><label>Username <input name="username" value="admin" readOnly autoComplete="username"/></label></p>
       <p><label>Kata sandi <input name="password" type="password" required autoComplete="current-password"/></label></p>
