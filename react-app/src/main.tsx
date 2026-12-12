@@ -33,7 +33,24 @@ type Tab=typeof tabs[number][0]
 function MovingTitle({children,heading=false}:{children:string;heading?:boolean}){const Tag=heading?'h1':'h4';return <Tag className="judul-berjalan" tabIndex={0}><span className="judul-berjalan-rel">{[0,1,2].map(i=><span key={i} className="judul-berjalan-teks" aria-hidden={i>0||undefined}>{children}</span>)}</span></Tag>}
 function Realtime({view,date,onDay}:{view:'clock'|'prayer';date:string;onDay:(d:string)=>void}){
  const ref=useRef<HTMLDivElement>(null)
- const data=useMemo(()=>dashboard(date),[date])
+ const [official,setOfficial]=useState<{rows:Record<string,Record<string,string>>;fetched:Record<string,string>}>({rows:{},fetched:{}})
+ useEffect(()=>{
+  if(view!=='prayer') return
+  const controller=new AbortController()
+  const midnight=Date.parse(date+'T00:00:00+07:00')
+  const months=[...new Set([-1,0,1].map(day=>dateWib(midnight+day*86400000).slice(0,7)))]
+  for(const month of months) {
+   void fetch('/api/jadwal-salat?bulan='+month,{signal:controller.signal})
+    .then(async response=>{
+     if(!response.ok) return
+     const result=await response.json()
+     if(controller.signal.aborted || !result.rows || !Number.isFinite(Date.parse(result.fetchedAt))) return
+     setOfficial(previous=>({rows:{...previous.rows,...result.rows},fetched:{...previous.fetched,[month]:result.fetchedAt}}))
+    }).catch(()=>{})
+  }
+  return ()=>controller.abort()
+ },[date,view])
+ const data=useMemo(()=>dashboard(date,official.rows,official.fetched),[date,official])
  useEffect(()=>{if(!ref.current)return;return realtime({parentElement:ref.current,data:{...data,view,clock:iconMarkup('jam'),sun:iconMarkup('matahari'),mosque:iconMarkup('masjid'),icons:Object.fromEntries(Object.entries(prayerIcons).map(([n,i])=>[n,iconMarkup(i)]))},setTriggerValue:(_key:string,value:string)=>onDay(value)})},[data,view,onDay])
  return <div ref={ref}><div className="waktu-dashboard"/></div>
 }

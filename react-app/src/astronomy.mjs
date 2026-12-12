@@ -18,4 +18,30 @@ export function dayRows(date,lat=-6.825,lon=107.1382){const noon=Date.parse(date
 const sub=elevation(noon,lat,lon,-20);
 const values=[sub-600000,sub,elevation(noon,lat,lon,-.833),elevation(noon,lat,lon,3.5),transit,transit+120000,elevation(noon,lat,lon,(p,d)=>atan(1/(1+tan(Math.abs(p-d)))),true),elevation(noon,lat,lon,-.833,true),elevation(noon,lat,lon,-18,true)];
 return names.map((name,i)=>{const precise=name==='Istiwa',timestamp=precise?values[i]:rounded(values[i]),wis=timestamp+offset(timestamp,lon);return {name,required:required.has(name),timestamp,wib:formatTime(precise?timestamp+500:timestamp,precise),wis:formatTime(precise?wis+500:rounded(wis),precise)}})}
-export function dashboard(date){const start=Date.parse(date+'T00:00:00+07:00');return {date,days:[-1,0,1].map(n=>{const d=dateWib(start+n*86400000);return {date:d,source:'Estimasi astronomis lokal · NOAA/Meeus (belum menggunakan SIHAT dan koreksi DKM)',updated:new Intl.DateTimeFormat('id-ID',{timeZone:zone,dateStyle:'short',timeStyle:'short'}).format(new Date())+' WIB',corrected:false,rows:dayRows(d)}}),offsets:[-1,0,1,2].map(n=>{const t=start+n*86400000;return [t,offset(t)]})}}
+function officialRows(date, fallback, official) {
+  if (!official) return null
+  const officialTimes = names.filter(name=>name!=='Istiwa').map(name=>official[name.toLowerCase()])
+  if (!officialTimes.every((value,index)=>typeof value==='string' && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(value)
+    && (index===0 || value.slice(0,5)>officialTimes[index-1].slice(0,5)))) return null
+  return fallback.map(row=>{
+    if(row.name==='Istiwa') return row
+    const timestamp=Date.parse(date+'T'+official[row.name.toLowerCase()].slice(0,5)+':00+07:00')
+    return {...row,timestamp,wib:formatTime(timestamp),wis:formatTime(rounded(timestamp+offset(timestamp)))}
+  })
+}
+export function dashboard(date, official = {}, fetched = {}) {
+  const start=Date.parse(date+'T00:00:00+07:00')
+  const label=new Intl.DateTimeFormat('id-ID',{timeZone:zone,dateStyle:'short',timeStyle:'short'})
+  return {
+    date,
+    days:[-1,0,1].map(n=>{
+      const d=dateWib(start+n*86400000)
+      const fallback=dayRows(d)
+      const rows=officialRows(d,fallback,official[d])
+      return {date:d,source:rows?'Kemenag RI · SIHAT Kabupaten Cianjur':'Estimasi astronomis lokal · NOAA/Meeus',
+        updated:label.format(rows ? new Date(fetched[d.slice(0,7)] ?? Date.now()) : new Date())+' WIB',
+        corrected:false,rows:rows??fallback}
+    }),
+    offsets:[-1,0,1,2].map(n=>{const t=start+n*86400000;return [t,offset(t)]}),
+  }
+}
