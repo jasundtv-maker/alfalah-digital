@@ -119,3 +119,7 @@
 .admin-login button{justify-self:start;background:#ecd39c;color:#14243a;font-weight:700}
 @media(max-width:720px){.editor-rail{grid-auto-columns:minmax(10.5rem,55%)}.admin-workspace-bar{gap:.38rem}.admin-sections button,.admin-signout{min-height:2.45rem}}
 @media(prefers-reduced-motion:reduce){.editor-rail{scroll-behavior:auto}}
+.admin-login .admin-remember{display:flex;align-items:center;gap:.5rem;font-size:.86rem}
+.admin-login .admin-remember input{width:auto;margin:0;accent-color:#ecd39c}
+.admin-password h3{margin:0;color:#f1d7a6;font-size:1rem}
+.admin-password small{color:#c6daee}

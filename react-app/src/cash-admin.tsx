@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import {ContentEditor,contentNames} from './admin-content'
 import type {ContentSection} from './admin-content'
 import {TelegramAdmin} from './telegram-admin'
 import {CashForm} from './cash-form'
 import {Icon} from './icons'
+import {AdminPassword} from './admin-password'
 import type {TelegramAction} from './telegram-admin'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
@@ -76,6 +77,17 @@ export function useCashBalances(online: boolean) {
   return { balances: online ? balances : null, refresh }
 }
 
+type AdminSession = {token:string;ready:boolean;expiresIn:number;remembered:boolean}
+
+const adminSession = (data:object, token?:string, signal?:AbortSignal) => fetch('/api/admin-login',{
+  method:'POST',
+  headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
+  credentials:'same-origin',
+  cache:'no-store',
+  body:JSON.stringify(data),
+  signal:signal ? AbortSignal.any([signal,AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
+})
+
 type Entry = {
   entry_id: string
   cash_account: string
@@ -87,7 +99,7 @@ type Entry = {
 
 export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { today: string; balances: number[] | null; onRecorded: () => void; onContentSaved: () => void }) {
   const [token, setToken] = useState('')
-  const [section, setSection] = useState<ContentSection|'kas'|'telegram'>('kas')
+  const [section, setSection] = useState<ContentSection|'kas'|'telegram'|'password'>('kas')
   const telegramRequest = useCallback((action:TelegramAction) =>
     request<{state:string;destination?:string;sent?:number;attempted?:number}>('/functions/v1/cash-telegram',{action},token),[token])
   const contentRequest = useCallback(<T,>(name:string,args:object) => rpc<T>(name,args,token),[token])
@@ -95,6 +107,80 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [pending, setPending] = useState<Entry | null>(null)
+  const [restoring,setRestoring]=useState(true)
+  const [expiresAt,setExpiresAt]=useState(0)
+  const refreshRequest=useRef<AbortController|null>(null)
+  const applySession=useCallback((session:AdminSession)=>{
+    setReady(session.ready)
+    setToken(session.token)
+    setExpiresAt(session.remembered && session.expiresIn>60 ? Date.now()+(session.expiresIn-60)*1000 : 0)
+  },[])
+
+  useEffect(()=>{
+    if(!cashConfigured) return
+    let active=true
+    const controller=new AbortController()
+    adminSession({action:'restore'},undefined,controller.signal)
+      .then(async response=>{if(response.ok){const result:AdminSession=await response.json();if(active)applySession(result)}})
+      .catch(()=>{})
+      .finally(()=>{if(active)setRestoring(false)})
+    return ()=>{active=false;controller.abort()}
+  },[applySession])
+
+  useEffect(()=>{
+    if(!expiresAt||!token) return
+    let active=true
+    const controller=new AbortController()
+    refreshRequest.current=controller
+    const timer=window.setTimeout(async()=>{
+      try {
+        const response=await adminSession({action:'restore'},undefined,controller.signal)
+        if(!active) return
+        if(response.ok) {
+          const result: AdminSession=await response.json()
+          if(active) applySession(result)
+        }
+      } catch { /* The current access token stays in use until it expires. */ }
+    },Math.max(0,expiresAt-Date.now()))
+    return ()=>{active=false;controller.abort();window.clearTimeout(timer)}
+  },[applySession,expiresAt,token])
+
+  async function signOut() {
+    refreshRequest.current?.abort()
+    setBusy(true)
+    try {
+      const response=await adminSession({action:'logout'},token)
+      if(!response.ok) throw new Error()
+      setToken('')
+      setExpiresAt(0)
+      setSection('kas')
+      setStatus('')
+    } catch {
+      if(expiresAt) setExpiresAt(Date.now()+30000)
+      setStatus('Belum bisa keluar. Periksa koneksi dan coba lagi.')
+    }
+    finally {setBusy(false)}
+  }
+
+  async function changePassword(password:string,newPassword:string) {
+    refreshRequest.current?.abort()
+    try {
+      const response=await adminSession({action:'change_password',password,newPassword},token)
+      if(!response.ok) {
+        if(response.status===401) throw new Error('Kata sandi saat ini salah.')
+        if(response.status===403) throw new Error('Sesi Admin berakhir. Masuk kembali.')
+        if(response.status===429) throw new Error('Terlalu banyak percobaan. Coba lagi nanti.')
+        throw new Error('Kata sandi belum bisa diganti. Periksa syarat kata sandi dan koneksi.')
+      }
+    } catch(error) {
+      if(expiresAt) setExpiresAt(Date.now()+30000)
+      throw error
+    }
+    setToken('')
+    setExpiresAt(0)
+    setSection('kas')
+    setStatus('Kata sandi berhasil diganti. Masuk kembali dengan kata sandi baru.')
+  }
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -103,17 +189,9 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
     setBusy(true)
     setStatus('')
     try {
-      const response = await fetch('/api/admin-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        cache: 'no-store',
-        body: JSON.stringify({ password: String(fields.get('password')) }),
-        signal: AbortSignal.timeout(20000),
-      })
+      const response = await adminSession({password:String(fields.get('password')),remember:fields.has('remember')})
       if (!response.ok) throw new RequestError(response.status)
-      const session: { token: string; ready: boolean } = await response.json()
-      setReady(session.ready)
-      setToken(session.token)
+      applySession(await response.json() as AdminSession)
     } catch (error) {
       if (error instanceof RequestError && error.status === 429) {
         setStatus('Terlalu banyak percobaan. Coba lagi nanti.')
@@ -173,6 +251,7 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
   }
 
   if (!cashConfigured) return <p>Konfigurasi Supabase kas belum tersedia.</p>
+  if(restoring) return <p role="status">Memeriksa sesi Admin…</p>
   return <div className="share-field">
     {token ? <>
       <header className="admin-workspace-bar">
@@ -180,19 +259,21 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
           {([
             ['kas','Kas','kas'],['jamaah',contentNames.jamaah,'grup'],
             ['dkm',contentNames.dkm,'pengurus'],['pengumuman',contentNames.pengumuman,'pengumuman'],
-            ['pengajian',contentNames.pengajian,'kalender'],['telegram','Telegram','bagikan'],
+            ['pengajian',contentNames.pengajian,'kalender'],['telegram','Telegram','bagikan'],['password','Ganti kata sandi','kunci'],
           ] as const).map(([key,label,icon])=><button type="button" key={key} disabled={busy || pending !== null}
             aria-pressed={section===key} onClick={()=>setSection(key)}><Icon name={icon}/>{label}</button>)}
         </nav>
-        <button className="admin-signout" type="button" disabled={busy} onClick={() => { setToken(''); setStatus(''); setSection('kas') }}>Keluar</button>
+        <button className="admin-signout" type="button" disabled={busy} onClick={()=>void signOut()}>Keluar</button>
       </header>
       {section==='telegram' && <TelegramAdmin request={contentRequest} run={telegramRequest}/>}
-      {section!=='kas' && section!=='telegram' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
+      {section==='password' && <AdminPassword change={changePassword}/>}
+      {section!=='kas' && section!=='telegram' && section!=='password' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
       {section!=='kas'?null:!ready ? <p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p> :
         <CashForm today={today} balances={balances} busy={busy} pending={pending} onSubmit={record}/>}
     </> : <form className="admin-login" onSubmit={login}>
       <p><label>Username <input name="username" value="admin" readOnly autoComplete="username"/></label></p>
       <p><label>Kata sandi <input name="password" type="password" required autoComplete="current-password"/></label></p>
+      <label className="admin-remember"><input type="checkbox" name="remember"/> Ingat saya di perangkat ini</label>
       <button disabled={busy}>{busy ? 'Memeriksa…' : 'Masuk'}</button>
     </form>}
     {status&&<p className="editor-feedback" role="status">{status}</p>}
