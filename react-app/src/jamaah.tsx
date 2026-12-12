@@ -77,3 +77,53 @@ export function Share() {
     {message.trim() && <a className="button" href={'https://wa.me/?text=' + encodeURIComponent(message)} target="_blank" rel="noreferrer">Bagikan ke WhatsApp</a>}
   </>
 }
+
+export const accounts = ['Kas Masjid', 'Kas Madrasah', 'Iuran PHBI']
+export const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })
+type Member = { role: string; name: string }
+type Summary = { balances: (number | null)[]; dkm: Member[] | null }
+
+export function useSummary(online: boolean) {
+  const [summary, setSummary] = useState<Summary | null>(null)
+  useEffect(() => {
+    if (!online) return
+    let active = new AbortController()
+    const refresh = async () => {
+      active.abort()
+      const request = new AbortController()
+      active = request
+      try {
+        const response = await fetch('/api/ringkasan', { signal: request.signal })
+        if (!response.ok) throw new Error('Ringkasan tidak tersedia')
+        const data: Summary = await response.json()
+        if (!request.signal.aborted) setSummary(data)
+      } catch {
+        if (!request.signal.aborted) setSummary(null)
+      }
+    }
+    void refresh()
+    const timer = setInterval(refresh, 90000)
+    return () => { active.abort(); clearInterval(timer) }
+  }, [online])
+  return online ? summary : null
+}
+
+export function Dkm({ members }: { members: Member[] | null }) {
+  if (!members?.length) return <LegacyMenu/>
+  const byRole = new Map<string, string[]>()
+  for (const { role, name } of members) {
+    const names = byRole.get(role) ?? []
+    names.push(name)
+    byRole.set(role, names)
+  }
+  return <ul className="jamaah-list">{Array.from(byRole, ([role, names]) =>
+    <li key={role}><strong>{role}</strong><span>{names.join(', ')}</span></li>,
+  )}</ul>
+}
+
+export function Cash({ balances }: { balances: Summary['balances'] }) {
+  return <ul className="jamaah-list">{accounts.map((account, index) => {
+    const value = balances[index]
+    return <li key={account}><strong>{account}</strong><span>{value == null ? 'Saldo belum tersedia' : rupiah.format(value)}</span></li>
+  })}</ul>
+}

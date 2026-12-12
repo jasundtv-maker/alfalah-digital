@@ -12,7 +12,7 @@ import mosque from '../../assets/banking-mosque.svg'
 import book from '../../assets/banking-book.svg'
 import lantern from '../../assets/banking-lantern.svg'
 
-import { Agenda, LegacyMenu, legacy, Share } from './jamaah'
+import { accounts, Agenda, Cash, Dkm, LegacyMenu, legacy, rupiah, Share, useSummary } from './jamaah'
 const vars=document.documentElement.style
 for(const [key,value] of Object.entries({'foto-masjid':banner,'gelombang-alfalah':wave,'masjid-grafis':mosque,'lentera-alfalah':lantern,'motif-alfalah':'data:image/svg+xml,'+encodeURIComponent(motif),'siluet-alfalah':'data:image/svg+xml,'+encodeURIComponent(silhouette)}))vars.setProperty('--'+key,'url("'+value+'")')
 const prayerIcons:Record<string,string>={Imsak:'imsak',Subuh:'fajar',Terbit:'terbit',Dhuha:'dhuha',Istiwa:'istiwa',Dzuhur:'matahari',Ashar:'ashar',Maghrib:'senja',Isya:'bulan'}
@@ -27,7 +27,7 @@ function Realtime({view,date,onDay}:{view:'clock'|'prayer';date:string;onDay:(d:
  useEffect(()=>{if(!ref.current)return;return realtime({parentElement:ref.current,data:{...data,view,clock:iconMarkup('jam'),sun:iconMarkup('matahari'),mosque:iconMarkup('masjid'),icons:Object.fromEntries(Object.entries(prayerIcons).map(([n,i])=>[n,iconMarkup(i)]))},setTriggerValue:(_key:string,value:string)=>onDay(value)})},[data,view,onDay])
  return <div ref={ref}><div className="waktu-dashboard"/></div>
 }
-function MoneyCard({name,theme,art}:{name:string;theme:string;art:string}){return <article className={'kartu-saldo kartu-'+theme} style={{'--ornamen-kartu':'url("'+art+'")'} as React.CSSProperties}><div className="dekorasi-bank"><span className="chip-kartu"/><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 9q3 3 0 6m4-8q5 5 0 10m4-12q7 7 0 14m4-16q9 9 0 18"/></svg></div><p>{name}</p><strong>Rp —</strong><small>Lihat saldo di aplikasi resmi</small></article>}
+function MoneyCard({name,theme,art,balance}:{name:string;theme:string;art:string;balance?:number|null}){return <article className={'kartu-saldo kartu-'+theme} style={{'--ornamen-kartu':'url("'+art+'")'} as React.CSSProperties}><div className="dekorasi-bank"><span className="chip-kartu"/><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 9q3 3 0 6m4-8q5 5 0 10m4-12q7 7 0 14m4-16q9 9 0 18"/></svg></div><p>{name}</p><strong>{balance == null ? 'Rp —' : rupiah.format(balance)}</strong><small>{balance == null ? 'Lihat saldo di aplikasi resmi' : 'Saldo Google Sheets'}</small></article>}
 function Panel({title,children}:{title:string;children:React.ReactNode}) {
  return <section className="panel"><h2>{title}</h2>{children}</section>
 }
@@ -58,21 +58,22 @@ function App(){
    window.removeEventListener('online', update)
   }
  }, [])
+ const summary=useSummary(online)
  const dateLabel=new Intl.DateTimeFormat('id-ID',{dateStyle:'full',timeZone:'Asia/Jakarta'}).format(new Date(date+'T12:00:00+07:00'))
  function go(next:Nav){setPage(next);setTab('Hari Ini');window.scrollTo({top:0})}
  return <div className="layout"><aside className="sidebar"><div className="identitas-masjid"><Icon name="masjid"/><span>Masjid Jami<br/>Al-Falah</span></div><p>Mode Aplikasi</p><div className="mode"><button className={page!=='Admin'?'active':''} onClick={()=>go('Dashboard')}><Icon name="grup"/>Jamaah</button><button className={page==='Admin'?'active':''} onClick={()=>go('Admin')}><Icon name="kunci"/>Admin</button></div><nav aria-label="Menu Jamaah"><p>Menu Jamaah</p>{nav.map(([name,icon])=><button key={name} className={page===name?'active':''} onClick={()=>go(name)}><Icon name={icon}/>{name}</button>)}</nav></aside>
  <main><header className="mobile-brand"><Icon name="masjid"/><strong>Masjid Jami Al-Falah</strong><button onClick={()=>go('Admin')}><Icon name="kunci"/>Admin</button></header>
  <div className="preview-note">Versi React · pratinjau migrasi · {online?'Perubahan data melalui aplikasi resmi':'Offline — jadwal estimasi lokal'}. <a href={legacy} target="_blank" rel="noreferrer">Aplikasi resmi lama</a></div>
- {page==='Dashboard'?<><section className="banner-masjid"><MovingTitle heading>Selamat Datang di Masjid Jami Al-Falah</MovingTitle><p>Assalamu'alaikum Warahmatullahi Wabarakatuh.</p><div className="banner-meta"><p className="banner-tanggal"><Icon name="kalender"/>Cianjur · {dateLabel}</p><p className="rekening-donasi"><Icon name="kas"/><span>Rekening Donasi BSI <strong>7380500447</strong> <span className="rekening-nama">a.n. Masjid Jami Al-Falah</span></span></p></div></section>
- <Realtime view="clock" date={date} onDay={setDate}/><div className="money-grid">{['Kas Masjid','Kas Madrasah','Iuran PHBI'].map((name,i)=><MoneyCard key={name} name={name} theme={['mosque','book','lantern'][i]} art={[mosque,book,lantern][i]}/>)}</div>
+ {page==='Dashboard'?<><section className="banner-masjid"><MovingTitle heading>Selamat Datang di Masjid Jami Al-Falah</MovingTitle><p>Assalamu'alaikum Warahmatullahi Wabarakatuh.</p><div className="banner-meta"><p className="banner-tanggal"><Icon name="kalender"/>Cianjur · {dateLabel}</p><p className="rekening-donasi"><Icon name="kas"/><a href={legacy}>Informasi donasi Masjid Jami Al-Falah</a></p></div></section>
+ <Realtime view="clock" date={date} onDay={setDate}/><div className="money-grid">{accounts.map((name,i)=><MoneyCard key={name} name={name} theme={['mosque','book','lantern'][i]} art={[mosque,book,lantern][i]} balance={summary?.balances[i]}/>)}</div>
  <nav className="dashboard-tabs" aria-label="Bagian dashboard">{tabs.map(([name,icon])=><button key={name} className={tab===name?'active':''} onClick={()=>setTab(name)}><Icon name={icon}/>{name}</button>)}</nav>
  {tab==='Hari Ini'?<div className="dashboard-grid"><div><Realtime view="prayer" date={date} onDay={setDate}/></div><div className="dashboard-side">
   <Panel title="Pengajian Terdekat"><Agenda date={date} compact/></Panel>
   <Panel title="Papan Pengumuman"><LegacyMenu/></Panel>
  </div></div>:<Panel title={tab}>
-  {tab==='Rincian Kas'?<LegacyMenu/>:tab==='Pengajian'?<Agenda date={date}/>:<LegacyMenu/>}
+  {tab==='Rincian Kas'?<Cash balances={summary?.balances??[]}/>:tab==='Pengajian'?<Agenda date={date}/>:<LegacyMenu/>}
  </Panel>}</>:<Panel title={page}>
-  {page==='Pengurus DKM'?<LegacyMenu/>:page==='Jadwal Pengajian'?<Agenda date={date}/>:page==='Pengumuman'?<LegacyMenu/>:page==='Share WhatsApp'?<Share/>:<LegacyMenu admin/>}
+  {page==='Pengurus DKM'?<Dkm members={summary?.dkm??null}/>:page==='Jadwal Pengajian'?<Agenda date={date}/>:page==='Pengumuman'?<LegacyMenu/>:page==='Share WhatsApp'?<Share/>:<LegacyMenu admin/>}
  </Panel>}
  </main><nav className="mobile-nav" aria-label="Navigasi bawah">{nav.map(([name,icon],i)=><button key={name} className={page===name?'active':''} onClick={()=>go(name)}><Icon name={icon}/><span>{['Beranda','DKM','Agenda','Info','Bagikan'][i]}</span></button>)}</nav></div>
 }
