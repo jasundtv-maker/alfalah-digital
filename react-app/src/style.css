@@ -181,3 +181,15 @@
 .study-card .study-time { color: #f3e1bd; font-weight: 600; }
 .study-card .icon { flex: 0 0 auto; }
 .study-agenda > small { color: #a6bfd6; }
+
+.cash-details select { font: inherit; color: inherit; background: #132b43; border: 1px solid #446481; border-radius: .5rem; padding: .4rem; }
+.cash-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem; margin: .75rem 0; }
+.cash-totals > div { background: linear-gradient(145deg, #233b5b, #132235); border: 1px solid #375a7b; border-radius: .65rem; padding: .65rem; }
+.cash-totals dt, .cash-history small { font-size: .78rem; color: #b9cfe6; }
+.cash-totals dd { margin: 0; font-weight: 700; color: #f5deb1; }
+.cash-history { list-style: none; padding: 0; margin: 0; }
+.cash-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; padding: .5rem; border-top: 1px solid #29465e; overflow-wrap: anywhere; }
+.cash-history li > div { min-width: 0; }
+.cash-history small, .cash-history span { display: block; }
+.cash-in { color: #a3e8cf; }
+.cash-out { color: #f5c0a6; }

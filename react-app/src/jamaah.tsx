@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {Icon} from './icons'
 
-export const legacy = 'https://masjidjamialfalah.streamlit.app/'
 export type StudySetting = {title:string;speaker:string;place:string;time:string}
 const weekly = [
   { title: 'Pengajian Salasaan', day: 1, start: '19:30', end: '21:30', rotation: [] },
@@ -78,23 +77,15 @@ export function Agenda({ date, compact = false, settings = [] }: { date: string;
       </li>)}
     </ul>
     {!compact && <small>Syahriahan Sholawat mengikuti pengumuman DKM.</small>}
-    {!settings.length && <small>Jadwal rutin. <a href={legacy}>Periksa perubahan dari DKM</a>.</small>}
+    {!settings.length && <small>Jadwal rutin · Pengumuman perubahan tersedia di menu Pengumuman.</small>}
   </div>
-}
-
-export function LegacyMenu({admin = false}: {admin?: boolean}) {
-  return <>
-    <p>{admin ? 'Pencatatan dan pengaturan masih dikelola di aplikasi resmi.' : 'Informasi terbaru tersedia di aplikasi resmi.'}</p>
-    <a className="button" href={legacy} target="_blank" rel="noreferrer">{admin ? 'Buka Admin Streamlit' : 'Buka aplikasi resmi'}</a>
-  </>
 }
 
 export function Share() {
   const [message, setMessage] = useState(() => [
     "Assalamu’alaikum Warahmatullahi Wabarakatuh.",
     'Masjid Jami Al-Falah · Kp. Caringin',
-    'Aplikasi resmi untuk jadwal dan pengumuman:', legacy,
-    'Pratinjau Al-Falah Digital:', location.origin,
+    'Jadwal dan pengumuman Al-Falah Digital:', location.origin,
     'Jazakumullahu khairan.',
   ].join('\n'))
   return <>
@@ -161,7 +152,7 @@ function DkmRow({title,groups}:{title:string;groups:[string,string[]][]}) {
 }
 
 export function Dkm({ members }: { members: Member[] | null }) {
-  if (!members?.length) return <LegacyMenu/>
+  if (!members?.length) return <p>Daftar pengurus belum tersedia.</p>
   const byRole = new Map<string, string[]>()
   for (const { role, name } of members) {
     const names = byRole.get(role) ?? []
@@ -174,11 +165,4 @@ export function Dkm({ members }: { members: Member[] | null }) {
     <DkmRow title="Pimpinan dan Pengurus Inti" groups={groups.filter(group=>!isDivision(group))}/>
     <DkmRow title="Bidang DKM" groups={groups.filter(isDivision)}/>
   </div>
-}
-
-export function Cash({ balances }: { balances: Summary['balances'] }) {
-  return <ul className="jamaah-list">{accounts.map((account, index) => {
-    const value = balances[index]
-    return <li key={account}><strong>{account}</strong><span>{value == null ? 'Saldo belum tersedia' : rupiah.format(value)}</span></li>
-  })}</ul>
 }
