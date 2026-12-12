@@ -69,7 +69,7 @@ async function deliver(entry: string, actor: string) {
 
 export default { fetch: async (request: Request) => {
   const origin = request.headers.get('Origin') ?? ''
-  if (origin && !/^https:\/\/[a-z0-9-]+\.alfalahdigital\.pages\.dev$/.test(origin)) {
+  if (origin && origin !== 'https://alfalahdigital.pages.dev' && !/^https:\/\/[a-z0-9-]+\.alfalahdigital\.pages\.dev$/.test(origin)) {
     return new Response(null, {status:403})
   }
   const headers = {
