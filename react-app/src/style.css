@@ -12,3 +12,12 @@
 .content-editor label input,.content-editor label select,.content-editor label textarea{display:block;max-width:100%;width:100%;margin:.25rem 0}
 .content-editor li button{margin-top:.45rem}
 .notice-body{white-space:pre-wrap;overflow-wrap:anywhere}
+.telegram-settings{display:grid;gap:.75rem;max-width:44rem}
+.telegram-settings h3,.telegram-settings p{margin:0}
+.telegram-settings-card{padding:1rem;border:1px solid #29465e;border-radius:.9rem;background:linear-gradient(140deg,#183553,#101f33)}
+.telegram-settings-card dl{display:grid;grid-template-columns:1fr 1.15fr;gap:.5rem 1rem;margin:0 0 1rem}
+.telegram-settings-card dd{margin:0}
+.telegram-buttons{display:grid;gap:.55rem}
+.telegram-settings-card fieldset{border:0;padding:0;margin:0 0 1rem}
+.telegram-settings-card legend{font-weight:600;margin-bottom:.45rem}
+.telegram-settings-card label{display:flex;align-items:center;gap:.55rem;padding:.5rem 0}

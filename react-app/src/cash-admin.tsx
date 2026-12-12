@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import {ContentEditor,contentNames} from './admin-content'
 import type {ContentSection} from './admin-content'
+import {TelegramAdmin} from './telegram-admin'
+import type {TelegramAction} from './telegram-admin'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -34,7 +36,7 @@ async function request<T>(path: string, data: object, token?: string): Promise<T
     const error = await response.json().catch(() => null)
     throw new RequestError(response.status, error?.message === 'duplicate_phone' ? error.message : error?.code)
   }
-  return response.json() as Promise<T>
+  return response.status === 204 ? undefined as T : response.json() as Promise<T>
 }
 
 export const rpc = <T,>(name: string, data: object, token?: string) =>
@@ -44,6 +46,7 @@ async function telegramStatus(entry: string, token: string) {
   try {
     const response = await request<{ state: string }>('/functions/v1/cash-telegram', { entry }, token)
     if (response.state === 'sent') return 'Laporan Telegram terkirim.'
+    if (response.state === 'disabled') return 'Laporan Telegram untuk kas ini sedang nonaktif.'
     if (response.state === 'not_configured') return 'Telegram belum dikonfigurasi.'
     if (response.state === 'rejected') return 'Telegram menolak laporan.'
     if (response.state === 'sending') return 'Laporan Telegram sedang diproses.'
@@ -82,7 +85,9 @@ type Entry = {
 
 export function CashAdmin({ today, onRecorded, onContentSaved }: { today: string; onRecorded: () => void; onContentSaved: () => void }) {
   const [token, setToken] = useState('')
-  const [section, setSection] = useState<ContentSection|'kas'>('kas')
+  const [section, setSection] = useState<ContentSection|'kas'|'telegram'>('kas')
+  const telegramRequest = useCallback((action:TelegramAction) =>
+    request<{state:string;destination?:string;sent?:number;attempted?:number}>('/functions/v1/cash-telegram',{action},token),[token])
   const contentRequest = useCallback(<T,>(name:string,args:object) => rpc<T>(name,args,token),[token])
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -171,9 +176,11 @@ export function CashAdmin({ today, onRecorded, onContentSaved }: { today: string
       <div className="content-actions">
         <button type="button" disabled={busy || pending !== null} onClick={()=>setSection('kas')} aria-pressed={section==='kas'}>Kas</button>
         {(Object.keys(contentNames) as ContentSection[]).map(item=><button type="button" key={item} disabled={busy || pending !== null} aria-pressed={section===item} onClick={()=>setSection(item)}>{contentNames[item]}</button>)}
+        <button type="button" disabled={busy || pending !== null} aria-pressed={section==='telegram'} onClick={()=>setSection('telegram')}>Telegram</button>
         <button type="button" disabled={busy} onClick={() => { setToken(''); setStatus(''); setSection('kas') }}>Keluar</button>
       </div>
-      {section!=='kas' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
+      {section==='telegram' && <TelegramAdmin request={contentRequest} run={telegramRequest}/>}
+      {section!=='kas' && section!=='telegram' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
       {section!=='kas'?null:!ready ? <p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p> : <form onSubmit={record}>
         <fieldset disabled={busy || pending !== null}>
           <legend>Input kas</legend>
