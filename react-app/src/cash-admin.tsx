@@ -28,7 +28,7 @@ async function request<T>(path: string, data: object, token?: string): Promise<T
     },
     cache: 'no-store',
     body: JSON.stringify(data),
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(path.startsWith('/functions/') ? 28000 : 12000),
   })
   if (!response.ok) {
     const error = await response.json().catch(() => null)
@@ -39,6 +39,19 @@ async function request<T>(path: string, data: object, token?: string): Promise<T
 
 export const rpc = <T,>(name: string, data: object, token?: string) =>
   request<T>('/rest/v1/rpc/' + name, data, token)
+
+async function telegramStatus(entry: string, token: string) {
+  try {
+    const response = await request<{ state: string }>('/functions/v1/cash-telegram', { entry }, token)
+    if (response.state === 'sent') return 'Laporan Telegram terkirim.'
+    if (response.state === 'not_configured') return 'Telegram belum dikonfigurasi.'
+    if (response.state === 'rejected') return 'Telegram menolak laporan.'
+    if (response.state === 'sending') return 'Laporan Telegram sedang diproses.'
+  } catch {
+    // Delivery can finish after a client timeout.
+  }
+  return 'Status laporan Telegram belum bisa dikonfirmasi.'
+}
 
 export function useCashBalances(online: boolean) {
   const [balances, setBalances] = useState<number[] | null>(null)
@@ -136,6 +149,7 @@ export function CashAdmin({ today, onRecorded, onContentSaved }: { today: string
       setPending(null)
       setStatus('Transaksi tersimpan di Supabase.')
       onRecorded()
+      setStatus('Transaksi tersimpan di Supabase. '+await telegramStatus(entry.entry_id,token))
     } catch (error) {
       if (error instanceof RequestError && [401, 403].includes(error.status)) {
         setToken('')
