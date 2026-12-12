@@ -74,14 +74,25 @@ export function CashAdmin({ today, onRecorded }: { today: string; onRecorded: ()
     setBusy(true)
     setStatus('')
     try {
-      const session = await request<{ access_token: string }>('/auth/v1/token?grant_type=password', {
-        email: String(fields.get('email')).trim(),
-        password: String(fields.get('password')),
+      const response = await fetch('/api/admin-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ password: String(fields.get('password')) }),
+        signal: AbortSignal.timeout(20000),
       })
-      setReady(await rpc<boolean>('alfalah_cash_admin_status', {}, session.access_token))
-      setToken(session.access_token)
-    } catch {
-      setStatus('Login gagal atau akun belum diberi akses kas.')
+      if (!response.ok) throw new RequestError(response.status)
+      const session: { token: string; ready: boolean } = await response.json()
+      setReady(session.ready)
+      setToken(session.token)
+    } catch (error) {
+      if (error instanceof RequestError && error.status === 429) {
+        setStatus('Terlalu banyak percobaan. Coba lagi nanti.')
+      } else if (error instanceof RequestError && error.status < 500) {
+        setStatus('Kata sandi salah atau akses Admin Kas belum diberikan.')
+      } else {
+        setStatus('Login Admin Kas belum tersedia. Coba lagi nanti.')
+      }
     } finally {
       setBusy(false)
     }
@@ -147,7 +158,7 @@ export function CashAdmin({ today, onRecorded }: { today: string; onRecorded: ()
         <button disabled={busy}>{busy ? 'Menyimpan…' : pending ? 'Coba simpan lagi' : 'Simpan transaksi'}</button>
       </form>}
     </> : <form onSubmit={login}>
-      <p><label>Email admin <input name="email" type="email" required autoComplete="username"/></label></p>
+      <p><label>Username <input name="username" value="admin" readOnly autoComplete="username"/></label></p>
       <p><label>Kata sandi <input name="password" type="password" required autoComplete="current-password"/></label></p>
       <button disabled={busy}>{busy ? 'Memeriksa…' : 'Masuk'}</button>
     </form>}
