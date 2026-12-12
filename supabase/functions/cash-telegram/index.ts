@@ -1,3 +1,5 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
 const projectUrl = Deno.env.get('SUPABASE_URL')
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
@@ -24,7 +26,7 @@ async function rpc(name: string, body: object) {
   return response
 }
 
-Deno.serve(async request => {
+export default { fetch: async (request: Request) => {
   const origin = request.headers.get('Origin') ?? ''
   if (origin && !/^https:\/\/[a-z0-9-]+\.alfalahdigital\.pages\.dev$/.test(origin)) {
     return new Response(null, {status:403})
@@ -93,4 +95,4 @@ Deno.serve(async request => {
   } catch {
     return result('unavailable',503)
   }
-})
+} };
