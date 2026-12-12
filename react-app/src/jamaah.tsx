@@ -1,0 +1,79 @@
+import { useEffect, useState } from 'react'
+
+export const legacy = 'https://masjidjamialfalah.streamlit.app/'
+const weekly = [
+  { title: 'Pengajian Salasaan', day: 1, start: '19:30', end: '21:30', rotation: [] },
+  { title: 'Pengajian Malam Rebo', day: 2, start: '19:30', end: '21:30', anchor: '2026-06-16', rotation: ['Ustadz Ihin', 'Ustadz Nanang', 'Ustadz Jujun', 'Aang Deden'] },
+  { title: 'Pengajian Senenan Ibu-Ibu', day: 1, start: '07:30', end: '09:00', anchor: '2026-06-15', rotation: ['Ustadz Ihin', 'Aang Deden', 'Ustadz Ihin', 'Ustadz Nanang'] },
+]
+const dayMs = 86400000
+const dateFormat = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full' })
+const timeFormat = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', timeStyle: 'short' })
+
+function studyAgenda(date: string, now: number) {
+  const today = Date.parse(date + 'T00:00:00+07:00')
+  const weekday = new Date(today + 7 * 3600000).getUTCDay()
+  return weekly.map(item => {
+    const offset = (item.day - weekday + 7) % 7
+    const timeMs = (text: string) => {
+      const [hours, minutes] = text.split(':').map(Number)
+      return (hours * 60 + minutes) * 60000
+    }
+    let day = today + offset * dayMs
+    const start = timeMs(item.start)
+    const duration = timeMs(item.end) - start
+    if (day + start + duration <= now) day += 7 * dayMs
+    const week = item.anchor ? Math.floor((day - Date.parse(item.anchor + 'T00:00:00+07:00')) / (7 * dayMs)) : 0
+    return {
+      title: item.title, start: day + start, end: day + start + duration,
+      speaker: item.rotation[(week % 4 + 4) % 4],
+    }
+  }).sort((a, b) => a.start - b.start)
+}
+
+export function Agenda({ date, compact = false }: { date: string; compact?: boolean }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const agenda = studyAgenda(date, now)
+  const next = agenda[0]
+  const active = next.start <= now
+  const seconds = Math.max(0, Math.floor(((active ? next.end : next.start) - now) / 1000))
+  const countdown = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map(value => String(value).padStart(2, '0')).join(':')
+  return <>
+    <p><strong>{active ? 'Sedang berlangsung' : 'Mulai dalam'} {countdown}</strong></p>
+    <ul className="jamaah-list">{(compact ? agenda.slice(0, 1) : agenda).map(item => <li key={item.title}>
+      <strong>{item.title}</strong>
+      <span>{dateFormat.format(item.start)} · {timeFormat.format(item.start)}–{timeFormat.format(item.end)} WIB</span>
+      {item.speaker && <span>{item.speaker}</span>}
+    </li>)}</ul>
+    {!compact && <p>Syahriahan Sholawat mengikuti pengumuman DKM.</p>}
+    <small>Jadwal rutin. <a href={legacy}>Periksa perubahan dari DKM</a>.</small>
+  </>
+}
+
+export function LegacyMenu({admin = false}: {admin?: boolean}) {
+  return <>
+    <p>{admin ? 'Pencatatan dan pengaturan masih dikelola di aplikasi resmi.' : 'Informasi terbaru tersedia di aplikasi resmi.'}</p>
+    <a className="button" href={legacy} target="_blank" rel="noreferrer">{admin ? 'Buka Admin Streamlit' : 'Buka aplikasi resmi'}</a>
+  </>
+}
+
+export function Share() {
+  const [message, setMessage] = useState(() => [
+    "Assalamu’alaikum Warahmatullahi Wabarakatuh.",
+    'Masjid Jami Al-Falah · Kp. Caringin',
+    'Aplikasi resmi untuk jadwal dan pengumuman:', legacy,
+    'Pratinjau Al-Falah Digital:', location.origin,
+    'Jazakumullahu khairan.',
+  ].join('\n'))
+  return <>
+    <label className="share-field">Teks yang akan dibagikan
+      <textarea value={message} onChange={event => setMessage(event.target.value)} rows={8} />
+    </label>
+    {message.trim() && <a className="button" href={'https://wa.me/?text=' + encodeURIComponent(message)} target="_blank" rel="noreferrer">Bagikan ke WhatsApp</a>}
+  </>
+}
