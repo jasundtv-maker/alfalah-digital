@@ -35,6 +35,7 @@ export function ContentEditor({section, request, onSaved}: {section:ContentSecti
   const [search,setSearch] = useState('')
   const [generation,setGeneration] = useState(0)
   const columns=fields[section]
+  const isJamaah=section==='jamaah'
   const listRef=useRef<HTMLUListElement>(null)
   const query=search.trim().toLowerCase()
   const visibleRows=doc?.entries.flatMap((row,i)=>
@@ -95,12 +96,14 @@ export function ContentEditor({section, request, onSaved}: {section:ContentSecti
         </label>
         <div className="editor-controls">
           <span>{visibleRows.length} data</span>
+          {!isJamaah && <>
           <button type="button" aria-label="Geser kartu ke kiri" onClick={()=>scrollCards(-1)} disabled={!visibleRows.length}>‹</button>
           <button type="button" aria-label="Geser kartu ke kanan" onClick={()=>scrollCards(1)} disabled={!visibleRows.length}>›</button>
+          </>}
         </div>
       </div>
       {!visibleRows.length?<p className="editor-feedback">{query?'Data tidak ditemukan.':'Belum ada data.'}</p>:
-        <ul className={'editor-rail'+(visibleRows.length>5?' editor-rail-compact':'')} ref={listRef} aria-label={'Daftar '+contentNames[section]} tabIndex={0}>
+        <ul className={isJamaah?'editor-jamaah-grid':'editor-rail'+(visibleRows.length>5?' editor-rail-compact':'')} ref={isJamaah?undefined:listRef} aria-label={'Daftar '+contentNames[section]} tabIndex={isJamaah?undefined:0}>
           {visibleRows.map(({row,i})=><li key={i} className="editor-card">
             <div className="editor-card-head"><strong>{row.name??row.title}</strong>
               {section==='jamaah' && <span className={'editor-state'+(row.active==='Ya'?' is-active':'')}>{row.active==='Ya'?'Aktif':'Nonaktif'}</span>}
