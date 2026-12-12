@@ -17,6 +17,17 @@ export default {fetch: async (request: Request) => {
     body:JSON.stringify(body), signal:AbortSignal.timeout(6000),
   })
   try {
+    const profileResponse=await fetch('https://api.fonnte.com/device',{
+      method:'POST',headers:{Authorization:provider},signal:AbortSignal.timeout(6000),
+    })
+    const profile=await profileResponse.json()
+    const connected=profileResponse.ok && profile.status===true && profile.device_status==='connect'
+    const check=await rpc('alfalah_whatsapp_verify_device',{
+      device_number:typeof profile.device==='string'?profile.device:'',
+      connected,
+    })
+    if(!check.ok||await check.json()!==true) return new Response(null,{status:409})
+    if(new URL(request.url).searchParams.get('check')==='1') return Response.json({device:'verified'})
     const claim = await rpc('alfalah_whatsapp_claim',{})
     if (!claim.ok) return new Response(null,{status:503})
     const item:Item|null = await claim.json()
