@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 export const legacy = 'https://masjidjamialfalah.streamlit.app/'
+export type StudySetting = {title:string;speaker:string;place:string;time:string}
 const weekly = [
   { title: 'Pengajian Salasaan', day: 1, start: '19:30', end: '21:30', rotation: [] },
   { title: 'Pengajian Malam Rebo', day: 2, start: '19:30', end: '21:30', anchor: '2026-06-16', rotation: ['Ustadz Ihin', 'Ustadz Nanang', 'Ustadz Jujun', 'Aang Deden'] },
@@ -10,7 +11,7 @@ const dayMs = 86400000
 const dateFormat = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full' })
 const timeFormat = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', timeStyle: 'short' })
 
-function studyAgenda(date: string, now: number) {
+function studyAgenda(date: string, now: number, settings: StudySetting[]) {
   const today = Date.parse(date + 'T00:00:00+07:00')
   const weekday = new Date(today + 7 * 3600000).getUTCDay()
   return weekly.map(item => {
@@ -20,38 +21,54 @@ function studyAgenda(date: string, now: number) {
       return (hours * 60 + minutes) * 60000
     }
     let day = today + offset * dayMs
-    const start = timeMs(item.start)
-    const duration = timeMs(item.end) - start
+    const setting = settings.find(entry=>entry.title.trim().toLowerCase()===item.title.toLowerCase())
+    const range = setting?.time.trim().match(/^([01]?\d|2[0-3])[:.]([0-5]\d)\s*[-–]\s*([01]?\d|2[0-3])[:.]([0-5]\d)(?:\s*WIB)?$/i)
+    const afterIsha = /^ba['’]?da\s+isya$/i.test(setting?.time.trim()??'')
+    const configuredStart = range ? timeMs(range[1]+':'+range[2]) : undefined
+    const configuredEnd = range ? timeMs(range[3]+':'+range[4]) : undefined
+    const validRange = configuredStart !== undefined && configuredEnd !== undefined && configuredEnd > configuredStart
+    const start = validRange ? configuredStart! : timeMs(item.start)
+    const duration = validRange ? configuredEnd! - start : timeMs(item.end) - timeMs(item.start)
     if (day + start + duration <= now) day += 7 * dayMs
     const week = item.anchor ? Math.floor((day - Date.parse(item.anchor + 'T00:00:00+07:00')) / (7 * dayMs)) : 0
     return {
       title: item.title, start: day + start, end: day + start + duration,
-      speaker: item.rotation[(week % 4 + 4) % 4],
+      speaker: setting?.speaker.trim() || item.rotation[(week % 4 + 4) % 4],
+      place: setting?.place.trim(),
+      timeLabel: afterIsha ? setting?.time : undefined,
     }
   }).sort((a, b) => a.start - b.start)
 }
 
-export function Agenda({ date, compact = false }: { date: string; compact?: boolean }) {
+export function Agenda({ date, compact = false, settings = [] }: { date: string; compact?: boolean; settings?: StudySetting[] }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [])
-  const agenda = studyAgenda(date, now)
+  const agenda = studyAgenda(date, now, settings)
+  const extra = settings.filter(entry => !weekly.some(item => item.title.toLowerCase() === entry.title.trim().toLowerCase()))
   const next = agenda[0]
   const active = next.start <= now
   const seconds = Math.max(0, Math.floor(((active ? next.end : next.start) - now) / 1000))
   const countdown = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(value => String(value).padStart(2, '0')).join(':')
   return <>
-    <p><strong>{active ? 'Sedang berlangsung' : 'Mulai dalam'} {countdown}</strong></p>
+    <p><strong>{next.timeLabel ? 'Waktu mulai mengikuti Isya' : (active ? 'Sedang berlangsung ' : 'Mulai dalam ')+countdown}</strong></p>
     <ul className="jamaah-list">{(compact ? agenda.slice(0, 1) : agenda).map(item => <li key={item.title}>
       <strong>{item.title}</strong>
-      <span>{dateFormat.format(item.start)} · {timeFormat.format(item.start)}–{timeFormat.format(item.end)} WIB</span>
+      <span>{dateFormat.format(item.start)} · {item.timeLabel ?? (timeFormat.format(item.start)+'–'+timeFormat.format(item.end)+' WIB')}</span>
+      {item.place && <span>{item.place}</span>}
       {item.speaker && <span>{item.speaker}</span>}
     </li>)}</ul>
+    {!compact && extra.length > 0 && <ul className="jamaah-list">{extra.map((item,index) => <li key={item.title+index}>
+      <strong>{item.title}</strong>
+      {item.time && <span>{item.time}</span>}
+      {item.place && <span>{item.place}</span>}
+      {item.speaker && <span>{item.speaker}</span>}
+    </li>)}</ul>}
     {!compact && <p>Syahriahan Sholawat mengikuti pengumuman DKM.</p>}
-    <small>Jadwal rutin. <a href={legacy}>Periksa perubahan dari DKM</a>.</small>
+    {!settings.length && <small>Jadwal rutin. <a href={legacy}>Periksa perubahan dari DKM</a>.</small>}
   </>
 }
 
