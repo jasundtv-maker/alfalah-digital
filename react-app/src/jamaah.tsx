@@ -54,23 +54,32 @@ export function Agenda({ date, compact = false, settings = [] }: { date: string;
   const seconds = Math.max(0, Math.floor(((active ? next.end : next.start) - now) / 1000))
   const countdown = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(value => String(value).padStart(2, '0')).join(':')
-  return <>
-    <p><strong>{next.timeLabel ? 'Waktu mulai mengikuti Isya' : (active ? 'Sedang berlangsung ' : 'Mulai dalam ')+countdown}</strong></p>
-    <ul className="jamaah-list">{(compact ? agenda.slice(0, 1) : agenda).map(item => <li key={item.title}>
-      <strong>{item.title}</strong>
-      <span>{dateFormat.format(item.start)} · {item.timeLabel ?? (timeFormat.format(item.start)+'–'+timeFormat.format(item.end)+' WIB')}</span>
-      {item.place && <span>{item.place}</span>}
-      {item.speaker && <span>{item.speaker}</span>}
-    </li>)}</ul>
-    {!compact && extra.length > 0 && <ul className="jamaah-list">{extra.map((item,index) => <li key={item.title+index}>
-      <strong>{item.title}</strong>
-      {item.time && <span>{item.time}</span>}
-      {item.place && <span>{item.place}</span>}
-      {item.speaker && <span>{item.speaker}</span>}
-    </li>)}</ul>}
-    {!compact && <p>Syahriahan Sholawat mengikuti pengumuman DKM.</p>}
+  const schedules = (compact ? agenda.slice(0, 1) : agenda).map(item => ({
+    title: item.title,
+    date: dateFormat.format(item.start),
+    time: item.timeLabel ?? (timeFormat.format(item.start)+'–'+timeFormat.format(item.end)+' WIB'),
+    place: item.place,
+    speaker: item.speaker,
+  }))
+  const cards = compact ? schedules : [...schedules, ...extra.map(item => ({...item, date: ''}))]
+  return <div className="study-agenda">
+    <div className="study-countdown">
+      <Icon name="jam"/>
+      <span>{next.timeLabel ? 'Waktu mulai mengikuti Isya' : active ? 'Sedang berlangsung' : 'Mulai dalam'}</span>
+      {!next.timeLabel && <strong>{countdown}</strong>}
+    </div>
+    <ul className="study-grid">
+      {cards.map((item,index) => <li className="study-card" key={item.title+index}>
+        <h3><Icon name="kalender"/>{item.title}</h3>
+        {item.date && <p>{item.date}</p>}
+        {item.time && <p className="study-time"><Icon name="jam"/>{item.time}</p>}
+        {item.place && <p><Icon name="masjid"/>{item.place}</p>}
+        {item.speaker && <p><Icon name="orang"/>{item.speaker}</p>}
+      </li>)}
+    </ul>
+    {!compact && <small>Syahriahan Sholawat mengikuti pengumuman DKM.</small>}
     {!settings.length && <small>Jadwal rutin. <a href={legacy}>Periksa perubahan dari DKM</a>.</small>}
-  </>
+  </div>
 }
 
 export function LegacyMenu({admin = false}: {admin?: boolean}) {

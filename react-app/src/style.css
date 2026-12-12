@@ -141,3 +141,43 @@
 
 .editor-jamaah-grid .editor-card-head strong { font-size: .82rem; }
 .content-editor .editor-jamaah-grid .editor-edit { margin-top: .2rem; }
+
+.study-agenda { display: grid; gap: .65rem; min-width: 0; }
+.study-countdown {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem .65rem;
+  justify-self: start;
+  padding: .4rem .7rem;
+  border: 1px solid #766440;
+  border-radius: .55rem;
+  background: #1e2b3b;
+  color: #f1d7a6;
+  font-size: .82rem;
+}
+.study-countdown strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.study-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .65rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.study-card {
+  min-width: 0;
+  padding: .8rem;
+  border: 1px solid #375a7b;
+  border-radius: .75rem;
+  background: linear-gradient(145deg, #233b5b, #132235);
+  overflow-wrap: anywhere;
+}
+.study-card:nth-child(3n+2) { background: linear-gradient(145deg, #352f50, #171f34); }
+.study-card:nth-child(3n+3) { background: linear-gradient(145deg, #1a4147, #132535); }
+.study-card h3, .study-card p { display: flex; align-items: baseline; gap: .45rem; }
+.study-card h3 { margin: 0 0 .45rem; color: #f1d7a6; font-size: .95rem; }
+.study-card p { margin: .2rem 0; color: #cadcf0; font-size: .82rem; }
+.study-card .study-time { color: #f3e1bd; font-weight: 600; }
+.study-card .icon { flex: 0 0 auto; }
+.study-agenda > small { color: #a6bfd6; }
