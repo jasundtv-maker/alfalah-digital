@@ -40,3 +40,7 @@ Build yang terverifikasi di domain pendek menggunakan deployment `3c37784b`. Pen
 ## Saat menggunakan Streamlit sebagai cadangan
 
 Gunakan Streamlit untuk membaca data lama. Catat transaksi baru hanya di React/Supabase. Jika React tidak tersedia, catat bukti dan nominal di daftar sementara yang dipegang bendahara. Setelah React pulih, cocokkan daftar dengan riwayat Supabase sebelum memasukkan transaksi yang belum tercatat. Jika penyimpanan sempat timeout, periksa laporan sebelum mengulang atau gunakan tombol coba simpan untuk transaksi yang sama. Simpan daftar sementara untuk audit dan tandai transaksi yang sudah direkonsiliasi.
+
+## Verifikasi Laporan Kas Admin
+
+SQL laporan Admin sudah dipasang. Pratinjau dengan sesi Admin membaca 42 transaksi, menemukan lima transaksi Madrasah dengan pencarian kotak amal, dan menyiapkan draf Desember dengan pengeluaran Rp150.000. Kandidat f57ff95 dipromosikan ke branch produksi setelah pemeriksaan.

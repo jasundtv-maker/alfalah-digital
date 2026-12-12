@@ -22,3 +22,5 @@ Fungsi publik yang disetujui mengembalikan tanggal, kategori, keterangan dan nom
 - CSV publik diuji melalui unduhan nyata. Cakupannya mengikuti riwayat terbaru yang sudah disetujui.
 - Admin Laporan Kas disiapkan untuk periode harian, bulanan, tahunan, rentang tanggal dan semua waktu. Pencarian mencakup seluruh riwayat dan hasil dipaginasi. Draf WhatsApp bulanan berasal dari agregat periode Supabase. SQL baru dan uji sesi Admin masih menjadi prasyarat rilis laporan ini.
 - Prosedur penggunaan Streamlit saat gangguan tersedia di dokumen serah terima. Saldo offline tidak ditampilkan oleh React saat ini sehingga saldo lama tidak disajikan sebagai saldo terkini.
+
+Laporan Kas Admin sudah lulus pemeriksaan SQL dan pratinjau dengan sesi Admin. Draf WhatsApp bulanan diverifikasi dari hasil Supabase tanpa mengirim pesan.
