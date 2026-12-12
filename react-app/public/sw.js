@@ -1,0 +1,5 @@
+const CACHE='alfalah-react-shell-v1';
+self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);const response=await fetch('/offline-assets.json',{cache:'no-store'});if(!response.ok)throw Error('Offline manifest unavailable');const assets=await response.json();await cache.addAll(['/', '/icon.svg','/manifest.webmanifest',...assets]);})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('alfalah-react-shell-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
+self.addEventListener('message',event=>{if(event.data==='SKIP_WAITING')self.skipWaiting()});
+self.addEventListener('fetch',event=>{const req=event.request;const url=new URL(req.url);if(req.method!=='GET'||url.origin!==self.location.origin)return;if(req.mode==='navigate'){event.respondWith(fetch(req).catch(()=>caches.match('/')));return}if(url.pathname.startsWith('/assets/')||['/icon.svg','/manifest.webmanifest'].includes(url.pathname)){event.respondWith(caches.match(req).then(cached=>cached||fetch(req)));}});
