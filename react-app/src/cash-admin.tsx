@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import {ContentEditor,contentNames} from './admin-content'
+import type {ContentSection} from './admin-content'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -8,9 +10,11 @@ const cashConfigured = Boolean(url && key)
 
 class RequestError extends Error {
   status: number
-  constructor(status: number) {
+  code?: string
+  constructor(status: number, code?: string) {
     super('Permintaan Supabase gagal')
     this.status = status
+    this.code = code
   }
 }
 
@@ -26,11 +30,14 @@ async function request<T>(path: string, data: object, token?: string): Promise<T
     body: JSON.stringify(data),
     signal: AbortSignal.timeout(12000),
   })
-  if (!response.ok) throw new RequestError(response.status)
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    throw new RequestError(response.status, error?.message === 'duplicate_phone' ? error.message : error?.code)
+  }
   return response.json() as Promise<T>
 }
 
-const rpc = <T,>(name: string, data: object, token?: string) =>
+export const rpc = <T,>(name: string, data: object, token?: string) =>
   request<T>('/rest/v1/rpc/' + name, data, token)
 
 export function useCashBalances(online: boolean) {
@@ -60,8 +67,10 @@ type Entry = {
   cash_expense: number
 }
 
-export function CashAdmin({ today, onRecorded }: { today: string; onRecorded: () => void }) {
+export function CashAdmin({ today, onRecorded, onContentSaved }: { today: string; onRecorded: () => void; onContentSaved: () => void }) {
   const [token, setToken] = useState('')
+  const [section, setSection] = useState<ContentSection|'kas'>('kas')
+  const contentRequest = useCallback(<T,>(name:string,args:object) => rpc<T>(name,args,token),[token])
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
@@ -145,8 +154,13 @@ export function CashAdmin({ today, onRecorded }: { today: string; onRecorded: ()
   if (!cashConfigured) return <p>Konfigurasi Supabase kas belum tersedia.</p>
   return <div className="share-field">
     {token ? <>
-      <button type="button" disabled={busy} onClick={() => { setToken(''); setStatus('') }}>Keluar</button>
-      {!ready ? <p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p> : <form onSubmit={record}>
+      <div className="content-actions">
+        <button type="button" disabled={busy || pending !== null} onClick={()=>setSection('kas')} aria-pressed={section==='kas'}>Kas</button>
+        {(Object.keys(contentNames) as ContentSection[]).map(item=><button type="button" key={item} disabled={busy || pending !== null} aria-pressed={section===item} onClick={()=>setSection(item)}>{contentNames[item]}</button>)}
+        <button type="button" disabled={busy} onClick={() => { setToken(''); setStatus(''); setSection('kas') }}>Keluar</button>
+      </div>
+      {section!=='kas' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
+      {section!=='kas'?null:!ready ? <p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p> : <form onSubmit={record}>
         <fieldset disabled={busy || pending !== null}>
           <legend>Input kas</legend>
           <p><label>Kas <select name="account"><option value="masjid">Masjid</option><option value="madrasah">Madrasah</option><option value="rajaban">Iuran PHBI Rajaban</option></select></label></p>

@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {CashAdmin, useSupabaseCash, useCashBalances} from './cash-admin'
+import {CashAdmin, useSupabaseCash, useCashBalances, rpc} from './cash-admin'
 import '../../dashboard_alfalah.css'
 import '../../dashboard_waktu.css'
 import './style.css'
@@ -17,6 +17,13 @@ import { accounts, Agenda, Cash, Dkm, LegacyMenu, legacy, rupiah, Share, useSumm
 const vars=document.documentElement.style
 for(const [key,value] of Object.entries({'foto-masjid':banner,'gelombang-alfalah':wave,'masjid-grafis':mosque,'lentera-alfalah':lantern,'motif-alfalah':'data:image/svg+xml,'+encodeURIComponent(motif),'siluet-alfalah':'data:image/svg+xml,'+encodeURIComponent(silhouette)}))vars.setProperty('--'+key,'url("'+value+'")')
 const prayerIcons:Record<string,string>={Imsak:'imsak',Subuh:'fajar',Terbit:'terbit',Dhuha:'dhuha',Istiwa:'istiwa',Dzuhur:'matahari',Ashar:'ashar',Maghrib:'senja',Isya:'bulan'}
+type Notice = {date:string;title:string;body:string}
+type SiteContent = {dkm:{role:string;name:string}[]|null;notices:Notice[]}
+function Notices({notices}:{notices:Notice[]|undefined}) {
+ if(!notices) return <LegacyMenu/>
+ if(!notices.length) return <p>Belum ada pengumuman aktif.</p>
+ return <ul className="jamaah-list">{notices.map((item,index)=><li key={item.date+index}><strong>{item.title}</strong><p className="notice-body">{item.body}</p></li>)}</ul>
+}
 const nav=[['Dashboard','rumah'],['Pengurus DKM','pengurus'],['Jadwal Pengajian','jadwal'],['Pengumuman','pengumuman'],['Share WhatsApp','bagikan']] as const
 const tabs=[['Hari Ini','kalender'],['Rincian Kas','kas'],['Pengajian','buku'],['Pengumuman','pengumuman']] as const
 type Nav=typeof nav[number][0]|'Admin'
@@ -59,7 +66,17 @@ function App(){
    window.removeEventListener('online', update)
   }
  }, [])
- const summary=useSummary(online, useSupabaseCash)
+ const summary=useSummary(online && !useSupabaseCash, false)
+ const [content,setContent]=useState<SiteContent>()
+ const [contentVersion,setContentVersion]=useState(0)
+ useEffect(()=>{
+  if(!online || !useSupabaseCash) return
+  let cancelled=false
+  const refresh=()=>void rpc<SiteContent>('alfalah_content_public',{}).then(data=>{if(!cancelled)setContent(data)}).catch(()=>{if(!cancelled)setContent(undefined)})
+  refresh()
+  const timer=window.setInterval(refresh,90000)
+  return ()=>{cancelled=true;window.clearInterval(timer)}
+ },[online,contentVersion])
  const cash=useCashBalances(online)
  const balances=useSupabaseCash ? cash.balances : summary?.balances
  const dateLabel=new Intl.DateTimeFormat('id-ID',{dateStyle:'full',timeZone:'Asia/Jakarta'}).format(new Date(date+'T12:00:00+07:00'))
@@ -72,11 +89,11 @@ function App(){
  <nav className="dashboard-tabs" aria-label="Bagian dashboard">{tabs.map(([name,icon])=><button key={name} className={tab===name?'active':''} onClick={()=>setTab(name)}><Icon name={icon}/>{name}</button>)}</nav>
  {tab==='Hari Ini'?<div className="dashboard-grid"><div><Realtime view="prayer" date={date} onDay={setDate}/></div><div className="dashboard-side">
   <Panel title="Pengajian Terdekat"><Agenda date={date} compact/></Panel>
-  <Panel title="Papan Pengumuman"><LegacyMenu/></Panel>
+  <Panel title="Papan Pengumuman"><Notices notices={content?.notices}/></Panel>
  </div></div>:<Panel title={tab}>
-  {tab==='Rincian Kas'?<Cash balances={balances??[]}/>:tab==='Pengajian'?<Agenda date={date}/>:<LegacyMenu/>}
+  {tab==='Rincian Kas'?<Cash balances={balances??[]}/>:tab==='Pengajian'?<Agenda date={date}/>:<Notices notices={content?.notices}/>}
  </Panel>}</>:<Panel title={page}>
-  {page==='Pengurus DKM'?<Dkm members={summary?.dkm??null}/>:page==='Jadwal Pengajian'?<Agenda date={date}/>:page==='Pengumuman'?<LegacyMenu/>:page==='Share WhatsApp'?<Share/>:useSupabaseCash?<CashAdmin today={date} onRecorded={cash.refresh}/>:<LegacyMenu admin/>}
+  {page==='Pengurus DKM'?<Dkm members={(useSupabaseCash?content?.dkm:summary?.dkm)??null}/>:page==='Jadwal Pengajian'?<Agenda date={date}/>:page==='Pengumuman'?<Notices notices={content?.notices}/>:page==='Share WhatsApp'?<Share/>:useSupabaseCash?<CashAdmin today={date} onRecorded={cash.refresh} onContentSaved={()=>setContentVersion(value=>value+1)}/>:<LegacyMenu admin/>}
  </Panel>}
  </main><nav className="mobile-nav" aria-label="Navigasi bawah">{nav.map(([name,icon],i)=><button key={name} className={page===name?'active':''} onClick={()=>go(name)}><Icon name={icon}/><span>{['Beranda','DKM','Agenda','Info','Bagikan'][i]}</span></button>)}</nav></div>
 }

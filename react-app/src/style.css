@@ -7,3 +7,8 @@
 .share-field textarea{display:block;width:min(100%,45rem);margin:.5rem 0 1rem;padding:.7rem;border-radius:.5rem;background:#081521;color:inherit;font:inherit}
 
 .jamaah-list>li{border:1px solid #29465e;border-radius:.75rem;padding:.75rem}
+.content-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:.65rem 0}
+.content-editor fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.7rem;border:1px solid #29465e;border-radius:.6rem}
+.content-editor label input,.content-editor label select,.content-editor label textarea{display:block;max-width:100%;width:100%;margin:.25rem 0}
+.content-editor li button{margin-top:.45rem}
+.notice-body{white-space:pre-wrap;overflow-wrap:anywhere}
