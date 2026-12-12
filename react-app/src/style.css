@@ -193,3 +193,5 @@
 .cash-history small, .cash-history span { display: block; }
 .cash-in { color: #a3e8cf; }
 .cash-out { color: #f5c0a6; }
+.cash-history-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; margin: .65rem 0; }
+.cash-history-heading h3 { margin: 0; }

@@ -1,0 +1,18 @@
+# Audit migrasi React Masjid Jami Al-Falah
+
+Audit kode Streamlit (`app.py`, modul dashboard, jadwal, dan pengingat) terhadap `react-app`.
+
+| Area | Status di React | Pekerjaan yang tersisa |
+| --- | --- | --- |
+| Jamaah dan dashboard | Navigasi, banner foto, rekening donasi, WIB, WIS, hitung mundur salat dan pengajian, DKM dan pengumuman | Jadwal salat masih estimasi astronomis lokal. Integrasikan jadwal resmi Kemenag dan koreksi DKM, lalu cocokkan keluaran harian. |
+| Pengajian dan syahriahan | Agenda rutin, rotasi dan override dari Supabase. Syahriahan mengikuti pengumuman DKM. | Cocokkan pengecualian kalender dan kendali rotasi dari Streamlit. |
+| Admin | Login Supabase, ingat sesi, ganti kata sandi, editor Jamaah, DKM, Pengumuman dan Pengaturan Pengajian | Audit padanan status khusus/inaktif, pelaporan, hak akses, dan perubahan username. |
+| Input kas | Ketiga kas ditulis ke ledger yang sama. Telegram tersedia untuk transaksi baru. | Alur khusus Input Kotak Amal, kategori terstruktur untuk pencatatan baru, petugas, dan pelaporan WA bulanan. |
+| Rincian Kas | Total, saldo dan maksimal 20 transaksi terbaru. Ekspor CSV disiapkan untuk data yang ditampilkan. | Laporan periode, pencarian lintas riwayat, tren kas, dan laporan lengkap bulanan memerlukan baca terpaginasikan dan agregasi Supabase. |
+| WhatsApp | Bagikan tautan aplikasi secara manual melalui WhatsApp. | Template pengumuman, pemilihan jamaah, status pengiriman, log, otomatisasi dan deduplikasi belum setara. |
+| Telegram | Menu pengaturan, uji koneksi dan antrean di Admin. | Verifikasi pengiriman terisolasi dan rekonsiliasi status antrean tanpa membuat transaksi asli. |
+| Foto dan dokumentasi | Banner foto dan ikon PWA ikut dibundel. Dokumen serah terima tersedia. | Galeri atau editor foto belum ada. Inventaris aset dan hak publikasi diperlukan sebelum membuat galeri. |
+| PWA | Manifest, ikon, service worker, cache shell, dan pembaruan tersedia dalam build. | Uji instalasi perangkat HP fisik dan buka ulang setelah pembaruan. |
+| Streamlit | Tersedia sebagai cadangan. | Jika memakai cadangan, perhatikan pencatatan React berada di Supabase. Perlu prosedur cadangan yang mencegah penulisan ganda di dua sumber. |
+
+Fungsi publik yang disetujui mengembalikan tanggal, kategori, keterangan dan nominal. Skema buku kas privat. Izin tulis tetap dibatasi admin melalui RPC. Pengujian tidak menulis transaksi asli.

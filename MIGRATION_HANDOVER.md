@@ -1,0 +1,32 @@
+# Serah terima migrasi Masjid Jami Al-Falah
+
+- React dan Cloudflare Pages: https://alfalahdigital.pages.dev/
+- Project Cloudflare Pages: `alfalahdigital`. Branch produksi: `alfalah-cash-details`.
+- Supabase: project `alfalah-digital`, khusus Masjid Jami Al-Falah.
+- Streamlit cadangan: https://masjidjamialfalah.streamlit.app/
+- Kandidat yang disetujui: commit `57228a5b319b3128d1f2d6c2279d0a1a172c2894`. Pratinjau: https://646f8d35.alfalahdigital.pages.dev/
+- Produksi sebelum peralihan: deployment `07b88e6a-6a0a-40bf-bbf4-02836b485ac8`, commit `70d72505eb911c750e6ee08444e26c0ca394ba59`, branch `react-pwa-migration`. Salinan build: https://07b88e6a.alfalahdigital.pages.dev/
+
+## Jika perlu rollback
+
+Di Cloudflare Pages, buka project `alfalahdigital` dan pilih deployment produksi sebelumnya berdasarkan ID di atas. Gunakan opsi rollback ke deployment tersebut dan periksa domain produksi sesudahnya. Jika hendak mengembalikan sumber build otomatis juga, kembalikan pengaturan production branch ke `react-pwa-migration`. Rollback frontend tidak memerlukan pemulihan transaksi atau penghapusan fungsi SQL.
+
+## Kas dan cadangan
+
+Cadangan sumber `Al-Falah-backup-2026-12-12.xlsx` dan ekspor privat Supabase `Al-Falah-cadangan-kas-2026-12-12.csv` telah tersedia. CSV memuat 42 transaksi unik dan nominalnya dicocokkan dengan Supabase. Simpan keduanya di akses terbatas.
+
+| Kas | Baris | Masuk | Keluar | Saldo |
+| --- | ---: | ---: | ---: | ---: |
+| Masjid | 19 | Rp15.612.500 | Rp5.813.500 | Rp9.799.000 |
+| Madrasah | 8 | Rp813.000 | Rp338.000 | Rp475.000 |
+| Iuran PHBI | 15 | Rp6.368.000 | Rp3.000.000 | Rp3.368.000 |
+
+Kas Madrasah mencakup satu pengeluaran Rp50.000 tanggal 12 Desember 2026 yang tersimpan melalui Admin. Tujuh baris lama menghasilkan Rp525.000. Fungsi `alfalah_cash_details` yang sudah dipasang bersifat baca saja dan menampilkan maksimal 20 baris terbaru per kas. Pengeluaran ini tidak diimpor ulang.
+
+## Build dan pengujian
+
+Dari `react-app`, jalankan `npm ci`, `npm run build`, dan `npm test`. Cloudflare membangun dari `react-app` ke `dist`. Variabel build produksi harus menunjuk ke project Al-Falah dan memakai kunci publik Supabase. Rahasia Telegram disimpan di Supabase. Gunakan pembacaan atau pengujian terisolasi untuk validasi kas.
+
+## Verifikasi produksi
+
+Build yang terverifikasi di domain pendek menggunakan deployment `3c37784b`. Pengaturan produksi sempat memuat nilai yang berbeda dari pratinjau dan diperbaiki sebelum verifikasi. Navigasi desktop dan metadata PWA lolos pemeriksaan. UI publik menampilkan 42 baris pada tiga kas dan hanya satu pengeluaran Madrasah Rp50.000. Pemeriksaan izin Supabase mengonfirmasi `anon` bisa menjalankan fungsi baca tanpa izin tulis langsung atau melalui RPC pencatatan.
