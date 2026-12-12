@@ -94,7 +94,7 @@ function App(){
  </div></div>:<Panel title={tab}>
   {tab==='Rincian Kas'?<Cash balances={balances??[]}/>:tab==='Pengajian'?<Agenda date={date} settings={content?.study}/>:<Notices notices={content?.notices}/>}
  </Panel>}</>:<Panel title={page}>
-  {page==='Pengurus DKM'?<Dkm members={(useSupabaseCash?content?.dkm:summary?.dkm)??null}/>:page==='Jadwal Pengajian'?<Agenda date={date} settings={content?.study}/>:page==='Pengumuman'?<Notices notices={content?.notices}/>:page==='Share WhatsApp'?<Share/>:useSupabaseCash?<CashAdmin today={date} onRecorded={cash.refresh} onContentSaved={()=>setContentVersion(value=>value+1)}/>:<LegacyMenu admin/>}
+  {page==='Pengurus DKM'?<Dkm members={(useSupabaseCash?content?.dkm:summary?.dkm)??null}/>:page==='Jadwal Pengajian'?<Agenda date={date} settings={content?.study}/>:page==='Pengumuman'?<Notices notices={content?.notices}/>:page==='Share WhatsApp'?<Share/>:useSupabaseCash?<CashAdmin today={date} balances={cash.balances} onRecorded={cash.refresh} onContentSaved={()=>setContentVersion(value=>value+1)}/>:<LegacyMenu admin/>}
  </Panel>}
  </main><nav className="mobile-nav" aria-label="Navigasi bawah">{nav.map(([name,icon],i)=><button key={name} className={page===name?'active':''} onClick={()=>go(name)}><Icon name={icon}/><span>{['Beranda','DKM','Agenda','Info','Bagikan'][i]}</span></button>)}</nav></div>
 }

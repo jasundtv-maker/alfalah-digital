@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import {Icon} from './icons'
 
 export const legacy = 'https://masjidjamialfalah.streamlit.app/'
 export type StudySetting = {title:string;speaker:string;place:string;time:string}
@@ -125,6 +126,31 @@ export function useSummary(online: boolean, dkmOnly: boolean) {
   return online ? summary : null
 }
 
+function DkmRow({title,groups}:{title:string;groups:[string,string[]][]}) {
+  const track=useRef<HTMLUListElement>(null)
+  if(!groups.length) return null
+  function move(direction:number) {
+    const rail=track.current
+    if(rail) rail.scrollBy({left:direction*rail.clientWidth*.82,behavior:'auto'})
+  }
+  return <section className="dkm-row" aria-label={title}>
+    <header className="dkm-row-header">
+      <h3>{title}</h3>
+      <div className="dkm-row-controls">
+        <button type="button" onClick={()=>move(-1)} aria-label={'Geser '+title+' ke kiri'}>‹</button>
+        <button type="button" onClick={()=>move(1)} aria-label={'Geser '+title+' ke kanan'}>›</button>
+      </div>
+    </header>
+    <ul className="dkm-track" ref={track} tabIndex={0} aria-label={'Kartu '+title}>
+      {groups.map(([role,names])=><li key={role} className={'dkm-tile'+(role.toLowerCase()==='ketua dkm'?' dkm-tile-chair':'')}>
+        <div className="dkm-tile-icon"><Icon name={title==='Bidang DKM'?'grup':'pengurus'}/></div>
+        <h4>{role}</h4>
+        <ul>{names.map((name,index)=><li key={name+index}>{name}</li>)}</ul>
+      </li>)}
+    </ul>
+  </section>
+}
+
 export function Dkm({ members }: { members: Member[] | null }) {
   if (!members?.length) return <LegacyMenu/>
   const byRole = new Map<string, string[]>()
@@ -133,9 +159,12 @@ export function Dkm({ members }: { members: Member[] | null }) {
     names.push(name)
     byRole.set(role, names)
   }
-  return <ul className="jamaah-list">{Array.from(byRole, ([role, names]) =>
-    <li key={role}><strong>{role}</strong><span>{names.join(', ')}</span></li>,
-  )}</ul>
+  const groups=Array.from(byRole)
+  const isDivision=([role]:[string,string[]])=>/^bidang\b/i.test(role)
+  return <div className="dkm-directory">
+    <DkmRow title="Pimpinan dan Pengurus Inti" groups={groups.filter(group=>!isDivision(group))}/>
+    <DkmRow title="Bidang DKM" groups={groups.filter(isDivision)}/>
+  </div>
 }
 
 export function Cash({ balances }: { balances: Summary['balances'] }) {

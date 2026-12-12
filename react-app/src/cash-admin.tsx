@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import {ContentEditor,contentNames} from './admin-content'
 import type {ContentSection} from './admin-content'
 import {TelegramAdmin} from './telegram-admin'
+import {CashForm} from './cash-form'
 import type {TelegramAction} from './telegram-admin'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
@@ -83,7 +84,7 @@ type Entry = {
   cash_expense: number
 }
 
-export function CashAdmin({ today, onRecorded, onContentSaved }: { today: string; onRecorded: () => void; onContentSaved: () => void }) {
+export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { today: string; balances: number[] | null; onRecorded: () => void; onContentSaved: () => void }) {
   const [token, setToken] = useState('')
   const [section, setSection] = useState<ContentSection|'kas'|'telegram'>('kas')
   const telegramRequest = useCallback((action:TelegramAction) =>
@@ -181,17 +182,8 @@ export function CashAdmin({ today, onRecorded, onContentSaved }: { today: string
       </div>
       {section==='telegram' && <TelegramAdmin request={contentRequest} run={telegramRequest}/>}
       {section!=='kas' && section!=='telegram' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
-      {section!=='kas'?null:!ready ? <p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p> : <form onSubmit={record}>
-        <fieldset disabled={busy || pending !== null}>
-          <legend>Input kas</legend>
-          <p><label>Kas <select name="account"><option value="masjid">Masjid</option><option value="madrasah">Madrasah</option><option value="rajaban">Iuran PHBI Rajaban</option></select></label></p>
-          <p><label>Tanggal <input required type="date" name="date" defaultValue={today} max={today}/></label></p>
-          <p><label>Jenis <select name="kind"><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select></label></p>
-          <p><label>Nominal (Rp) <input required type="number" inputMode="numeric" name="amount" min="1" max="999999999999" step="1"/></label></p>
-          <label>Keterangan <textarea required name="description" maxLength={500} rows={3}/></label>
-        </fieldset>
-        <button disabled={busy}>{busy ? 'Menyimpan…' : pending ? 'Coba simpan lagi' : 'Simpan transaksi'}</button>
-      </form>}
+      {section!=='kas'?null:!ready ? <p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p> :
+        <CashForm today={today} balances={balances} busy={busy} pending={pending} onSubmit={record}/>}
     </> : <form onSubmit={login}>
       <p><label>Username <input name="username" value="admin" readOnly autoComplete="username"/></label></p>
       <p><label>Kata sandi <input name="password" type="password" required autoComplete="current-password"/></label></p>

@@ -21,3 +21,59 @@
 .telegram-settings-card fieldset{border:0;padding:0;margin:0 0 1rem}
 .telegram-settings-card legend{font-weight:600;margin-bottom:.45rem}
 .telegram-settings-card label{display:flex;align-items:center;gap:.55rem;padding:.5rem 0}
+
+/* Kas and DKM reuse the public dashboard's navy, blue, violet and teal palette. */
+.cash-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(14rem, .38fr);gap:1rem;max-width:72rem;margin-top:1rem}
+.cash-entry-main,.cash-fields{display:grid;gap:.8rem;min-width:0}
+.cash-choice,.cash-fields,.cash-directions{border:0;margin:0;padding:0;min-width:0}
+.cash-choice legend,.cash-fields>legend{margin:0 0 .55rem;font-weight:650;color:#f3f7fc}
+.cash-account-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+.cash-option,.cash-direction-options label{position:relative;min-width:0}
+.cash-option input,.cash-direction-options input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.cash-option-face{display:grid;align-content:start;gap:.38rem;min-height:5.8rem;padding:.7rem;border:1px solid #396087;border-radius:.75rem;background:linear-gradient(140deg,#1b3f69,#102845);overflow-wrap:anywhere}
+.cash-option-purple .cash-option-face,.cash-receipt-purple{background:linear-gradient(140deg,#433064,#201b38)}
+.cash-option-teal .cash-option-face,.cash-receipt-teal{background:linear-gradient(140deg,#164c50,#112b39)}
+.cash-option-face .icon{color:#dfc890}
+.cash-option-face strong{font-size:.82rem;line-height:1.3}
+.cash-option-face small{color:#c2d4e8;font-size:.72rem}
+.cash-option input:checked+.cash-option-face,.cash-direction-options input:checked+span{border-color:#e5cc8a;box-shadow:inset 0 0 0 1px #e5cc8a}
+.cash-option input:focus-visible+.cash-option-face,.cash-direction-options input:focus-visible+span{outline:2px solid #a7d0ff;outline-offset:2px}
+.cash-definition{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:.7rem;align-items:end}
+.cash-control,.cash-directions legend{display:grid;gap:.35rem;color:#bbd0e6;font-size:.82rem}
+.cash-directions legend{margin-bottom:.35rem}
+.cash-direction-options{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}
+.cash-direction-options span,.cash-control input,.cash-control textarea{padding:.6rem .72rem;border:1px solid #35536e;border-radius:.55rem;color:#eff6ff;background:#0b1b2a;font:inherit}
+.cash-direction-options span{display:block;text-align:center;min-height:2.65rem}
+.cash-direction-options input[value="income"]:checked+span{color:#a9f2d1}
+.cash-direction-options input[value="expense"]:checked+span{color:#ffc2b1}
+.cash-control input,.cash-entry .cash-control textarea{display:block;width:100%;min-width:0;max-width:100%;margin:0}
+.cash-control input[type="date"]{color-scheme:dark}
+.cash-control textarea{resize:vertical}
+.cash-control input:focus-visible,.cash-control textarea:focus-visible{outline:2px solid #a7d0ff;outline-offset:1px}
+.cash-rupiah-input{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.55rem;padding-left:.7rem;border:1px solid #35536e;border-radius:.55rem;background:#0b1b2a}
+.cash-rupiah-input input{border:0;background:transparent;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.cash-receipt{display:grid;align-content:start;align-self:start;gap:.4rem;min-width:0;padding:1rem;border:1px solid #57708a;border-radius:.85rem}
+.cash-receipt-blue{background:linear-gradient(140deg,#1b3f69,#102845)}
+.cash-receipt h3{font-size:.95rem;margin:0 0 .45rem;color:#ebd4a2}
+.cash-receipt small,.cash-receipt>span{color:#c3d7ec}
+.cash-receipt-value{font-size:clamp(1.2rem,2.25vw,1.8rem);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cash-receipt-income{color:#aff1d6}
+.cash-receipt-expense{color:#ffd0c6}
+.cash-receipt button{display:flex;gap:.4rem;align-items:center;justify-content:center;margin-top:.65rem;min-height:2.65rem;background:#eed59d;color:#122238;font-weight:700;border-color:#eed59d}
+.cash-receipt button:disabled{opacity:.6}
+.dkm-directory,.dkm-row{display:grid;gap:.75rem;min-width:0}
+.dkm-row-header{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.dkm-row-header h3{margin:0;color:#ecd3a0;font-size:.96rem}
+.dkm-row-controls{display:flex;gap:.3rem}
+.dkm-row-controls button{width:2.35rem;height:2.35rem;padding:0;font-size:1.25rem}
+.dkm-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(13rem,24%);align-items:stretch;gap:.65rem;margin:0;padding:.2rem .1rem .65rem;list-style:none;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;scrollbar-color:#45617c #112536;scroll-behavior:smooth}
+.dkm-tile{scroll-snap-align:start;min-width:0;padding:.85rem;border:1px solid #426082;border-radius:.9rem;background:radial-gradient(ellipse at top right,#28476a,transparent 75%),linear-gradient(140deg,#182d46,#0e1d2a)}
+.dkm-row:last-child .dkm-tile{background:radial-gradient(ellipse at top right,#1b4d53,transparent 75%),linear-gradient(140deg,#183043,#0d202b)}
+.dkm-tile-chair{border-color:#b8995d;background:radial-gradient(ellipse at top right,#665036,transparent 78%),linear-gradient(140deg,#273c51,#101c2d)}
+.dkm-tile-icon{display:inline-grid;place-items:center;width:2rem;height:2rem;border:1px solid #887752;border-radius:.55rem;color:#ebce91;background:#0b1729}
+.dkm-tile h4{color:#f0d7a3;font-size:.85rem;margin:.6rem 0 .4rem}
+.dkm-tile ul{padding:0;margin:0;list-style:none;color:#e1ebf5;font-size:.81rem;line-height:1.45;overflow-wrap:anywhere}
+.dkm-tile ul li+li{margin-top:.2rem}
+@media(max-width:720px){.cash-entry{grid-template-columns:minmax(0,1fr);gap:.75rem}.dkm-track{grid-auto-columns:minmax(10rem,56%)}}
+@media(max-width:385px){.cash-definition{grid-template-columns:minmax(0,1fr)}.cash-account-grid{gap:.3rem}.cash-option-face{padding:.45rem}}
+@media(prefers-reduced-motion:reduce){.dkm-track{scroll-behavior:auto}}
