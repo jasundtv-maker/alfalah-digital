@@ -422,3 +422,5 @@
   .wa-panel .cash-totals dt { font-size: .7rem; }
   .wa-panel .wa-switch { width: 100%; }
 }
+
+.admin-money-grid{margin-block:.65rem}.admin-money-grid .kartu-saldo{width:100%;min-width:0;text-align:left;color:#e7edf5;cursor:pointer;font-family:inherit}.admin-money-grid .kartu-saldo[aria-expanded=true]{outline:2px solid #e9cb82;outline-offset:-2px;box-shadow:0 0 12px #e9cb8244}.admin-cash-panel{margin-top:.75rem}.admin-cash-panel .dashboard-tabs{margin-bottom:.75rem}.cash-control select{width:100%;background:#0d1e2e;color:#e7edf5;border:1px solid #375c81;border-radius:9px;padding:.65rem;font:inherit;color-scheme:dark}
