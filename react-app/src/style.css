@@ -262,7 +262,19 @@
   .cash-history-footer > button { max-width: 100%; }
 }
 
+.version-check {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+  font-size: .75rem;
+  color: #b9cfe6;
+}
+.version-check button { padding: .35rem .65rem; color: #f1d7a6; flex: none; }
 .app-update {
+  position: sticky;
+  top: max(.5rem, env(safe-area-inset-top));
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: space-between;

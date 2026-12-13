@@ -79,8 +79,9 @@ export function WhatsAppAdmin({request}: {request:ContentRequest}) {
     {status && <>
       <p>Pengirim: {status.sender?'+'+status.sender:'Belum terhubung'}</p>
       <button type="button" role="switch" aria-checked={status.enabled} disabled={busy||(!status.enabled&&(!status.approved||!status.verified))} onClick={()=>void toggle()}>
-        WA otomatis {status.enabled?'ON':'OFF'}
+        WA otomatis {status.enabled?'ON':'OFF'} · {status.enabled?'Matikan':'Aktifkan'}
       </button>
+      <p>{status.verified?'Nomor pengirim terverifikasi':'Nomor pengirim belum terverifikasi'}{!status.approved && ' · Menunggu izin pemilik'}</p>
       <p>Jeda pengiriman minimal 5 menit per nomor. Pengiriman memerlukan perangkat WhatsApp dan penjadwal yang terhubung.</p>
       <dl className="cash-totals">{statuses.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{status.counts[key]??0}</dd></div>)}</dl>
       <form className="editor-form" onSubmit={event=>{event.preventDefault();void enqueue()}}>

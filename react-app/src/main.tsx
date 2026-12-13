@@ -63,6 +63,27 @@ function Panel({title,children}:{title:string;children:React.ReactNode}) {
 function App(){
  const [page,setPage]=useState<Nav>('Dashboard'),[tab,setTab]=useState<Tab>('Hari Ini'),[date,setDate]=useState(()=>dateWib(Date.now())),[online,setOnline]=useState(navigator.onLine)
  useEffect(()=>{const change=()=>setOnline(navigator.onLine);window.addEventListener('online',change);window.addEventListener('offline',change);const timer=setInterval(()=>setDate(dateWib(Date.now())),30000);return()=>{clearInterval(timer);window.removeEventListener('online',change);window.removeEventListener('offline',change)}},[])
+ const [updateStatus,setUpdateStatus] = useState('')
+ async function checkUpdate() {
+  if (!navigator.onLine) {
+   setUpdateStatus('Hubungkan internet untuk memeriksa versi.')
+   return
+  }
+  setUpdateStatus('Memeriksa versi…')
+  try {
+   const registration = await navigator.serviceWorker.getRegistration()
+   if (!registration) throw new Error()
+   if (!registration.waiting) await registration.update()
+   if (registration.waiting) {
+    setAvailableUpdate(registration.waiting)
+    setUpdateStatus('')
+   } else {
+    setUpdateStatus(registration.installing ? 'Mengunduh pembaruan…' : 'Versi sudah terbaru.')
+   }
+  } catch {
+   setUpdateStatus('Pemeriksaan gagal. Coba lagi.')
+  }
+ }
  const [availableUpdate,setAvailableUpdate]=useState<ServiceWorker|null>(null)
  useEffect(() => {
   if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return
@@ -74,7 +95,12 @@ function App(){
   const offer = () => {
    if (!active || !workers.controller) return
    const waiting = registered?.waiting ?? (installing?.state === 'installed' ? installing : null)
-   if (waiting) setAvailableUpdate(waiting)
+   if (waiting) {
+    setAvailableUpdate(waiting)
+    setUpdateStatus('')
+   } else if (installing?.state === 'redundant') {
+    setUpdateStatus('Unduhan gagal. Coba lagi.')
+   }
   }
   const observe = () => {
    installing?.removeEventListener('statechange', offer)
@@ -85,6 +111,7 @@ function App(){
   const onControllerChange = () => {
    if (controlled) location.reload()
    controlled = true
+   setUpdateStatus('')
   }
   workers.addEventListener('controllerchange', onControllerChange)
   const registration = workers.register('/sw.js', { updateViaCache: 'none' })
@@ -96,11 +123,16 @@ function App(){
   }).catch(console.error)
   const update = () => {
    if (document.visibilityState === 'visible' && navigator.onLine) {
-    void registration.then((worker) => worker.update()).catch(console.error)
+    observe()
+    if (!registered?.waiting && !registered?.installing) {
+     void registration.then(worker => worker.update()).then(observe).catch(console.error)
+    }
    }
   }
   document.addEventListener('visibilitychange', update)
   window.addEventListener('online', update)
+  window.addEventListener('pageshow', update)
+  window.addEventListener('focus', update)
   const timer = window.setInterval(update, 60000)
   return () => {
    active = false
@@ -110,6 +142,8 @@ function App(){
    workers.removeEventListener('controllerchange', onControllerChange)
    document.removeEventListener('visibilitychange', update)
    window.removeEventListener('online', update)
+   window.removeEventListener('pageshow', update)
+   window.removeEventListener('focus', update)
   }
  }, [])
  const [calendar,setCalendar]=useState<Calendar>()
@@ -132,6 +166,10 @@ function App(){
  function go(next:Nav){setPage(next);setTab('Hari Ini');window.scrollTo({top:0})}
  return <div className="layout"><aside className="sidebar"><div className="identitas-masjid"><img src="/alfalah-logo-192.png" alt="Masjid Jami Al-Falah" width="112" height="112"/></div><p>Mode Aplikasi</p><div className="mode"><button className={page!=='Admin'?'active':''} onClick={()=>go('Dashboard')}><Icon name="grup"/>Jamaah</button><button className={page==='Admin'?'active':''} onClick={()=>go('Admin')}><Icon name="kunci"/>Admin</button></div><nav aria-label="Menu Jamaah"><p>Menu Jamaah</p>{nav.map(([name,icon])=><button key={name} className={page===name?'active':''} onClick={()=>go(name)}><Icon name={icon}/>{name}</button>)}</nav></aside>
  <main><header className="mobile-brand"><img src="/alfalah-logo-192.png" alt="" width="40" height="40"/><strong>Masjid Jami Al-Falah</strong><button className={page==='Admin'?'active':''} aria-pressed={page==='Admin'} onClick={()=>go('Admin')}><Icon name="kunci"/>Admin</button></header>
+ {!availableUpdate && <div className="version-check">
+  <span role="status">{updateStatus}</span>
+  <button type="button" onClick={checkUpdate}>Cek pembaruan</button>
+ </div>}
  {availableUpdate && <div className="app-update" role="status">
   <span>Versi baru Al-Falah tersedia.</span>
   <button type="button" onClick={()=>availableUpdate.postMessage({type:'ACTIVATE_UPDATE'})}>Perbarui sekarang</button>
