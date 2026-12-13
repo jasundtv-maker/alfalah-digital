@@ -11,14 +11,14 @@ type Report = {
   rows:{id:string; account:string; transaction_date:string; description:string; category:string|null; legacy_operator:string|null; income:number; expense:number}[]
 }
 
-export function AdminCashReport({today, request}: {today:string; request:ContentRequest}) {
-  const [period,setPeriod] = useState('month')
+export function AdminCashReport({today, request, fixedAccount}: {today:string; request:ContentRequest; fixedAccount?:string}) {
+  const [period,setPeriod] = useState(fixedAccount?'all':'month')
   const [date,setDate] = useState(today)
   const [yearInput,setYearInput] = useState(today.slice(0,4))
   const [until,setUntil] = useState(today)
-  const [account,setAccount] = useState('all')
+  const [account,setAccount] = useState(fixedAccount??'all')
   const [search,setSearch] = useState('')
-  const [filters,setFilters] = useState<Filters|null>(null)
+  const [filters,setFilters] = useState<Filters|null>(fixedAccount?{cash_account:fixedAccount,start_date:null,end_date:null,search_text:''}:null)
   const [offset,setOffset] = useState(0)
   const [report,setReport] = useState<Report|null>(null)
   const [error,setError] = useState('')
@@ -67,12 +67,12 @@ export function AdminCashReport({today, request}: {today:string; request:Content
   ].join('\n') : null
 
   return <section className="cash-details">
-    <h3>Laporan Kas</h3>
+    <h3>{fixedAccount?'Rincian transaksi':'Laporan Kas'}</h3>
     <form className="cash-totals" onSubmit={event => {event.preventDefault();apply()}}>
-      <label>Pilih kas<select value={account} onChange={event=>setAccount(event.target.value)}>
+      {!fixedAccount && <label>Pilih kas<select value={account} onChange={event=>setAccount(event.target.value)}>
         <option value="all">Semua kas</option>
         {Object.entries(labels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-      </select></label>
+      </select></label>}
       <label>Periode<select value={period} onChange={event=>setPeriod(event.target.value)}>
         <option value="month">Bulanan</option><option value="day">Harian</option><option value="year">Tahunan</option>
         <option value="custom">Rentang tanggal</option><option value="all">Seluruh riwayat</option>
