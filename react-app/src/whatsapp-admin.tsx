@@ -78,8 +78,10 @@ export function WhatsAppAdmin({request}: {request:ContentRequest}) {
     <h3>WhatsApp Jamaah</h3>
     {status && <>
       <p>Pengirim: {status.sender?'+'+status.sender:'Belum terhubung'}</p>
-      <button type="button" role="switch" aria-checked={status.enabled} disabled={busy||(!status.enabled&&(!status.approved||!status.verified))} onClick={()=>void toggle()}>
-        WA otomatis {status.enabled?'ON':'OFF'} · {status.enabled?'Matikan':'Aktifkan'}
+      <button type="button" className="wa-switch" role="switch" aria-label="WA otomatis" aria-checked={status.enabled} disabled={busy||(!status.enabled&&(!status.approved||!status.verified))} onClick={()=>void toggle()}>
+        <span>WA otomatis</span>
+        <strong>{status.enabled ? 'Aktif' : 'Nonaktif'}</strong>
+        <span className="wa-track" aria-hidden="true" />
       </button>
       <p>{status.verified?'Nomor pengirim terverifikasi':'Nomor pengirim belum terverifikasi'}{!status.approved && ' · Menunggu izin pemilik'}</p>
       <p>Jeda pengiriman minimal 5 menit per nomor. Pengiriman memerlukan perangkat WhatsApp dan penjadwal yang terhubung.</p>

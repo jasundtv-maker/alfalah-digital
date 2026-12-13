@@ -296,3 +296,44 @@
 .mosque-photo { max-width: 50rem; margin: 0 auto; }
 .mosque-photo img { display: block; width: 100%; max-height: 65vh; object-fit: contain; border-radius: .65rem; }
 .mosque-photo figcaption { margin-top: .45rem; color: #b9cfe6; font-size: .85rem; }
+
+.content-editor .wa-switch {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: 100%;
+  min-height: 48px;
+  padding: .6rem .85rem;
+  background: #071723;
+  border: 1px solid #304b65;
+  border-radius: 12px;
+  font-size: .87rem;
+}
+.wa-switch strong { margin-left: auto; color: #ff9999; }
+.wa-switch[aria-checked="true"] strong { color: #72e9ba; }
+.wa-track {
+  flex: 0 0 44px;
+  padding: 3px;
+  border: 1px solid #6c8297;
+  border-radius: 20px;
+  background: #35495d;
+}
+.wa-track::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff0c3;
+  box-shadow: 0 1px 4px #04111f80;
+}
+.wa-switch[aria-checked="true"] .wa-track {
+  background: #326aa3;
+  border-color: #77b6ee;
+}
+.wa-switch[aria-checked="true"] .wa-track::before { transform: translateX(20px); }
+.wa-switch:disabled { cursor: not-allowed; }
+@media (prefers-reduced-motion: no-preference) {
+  .wa-track::before { transition: transform .18s ease; }
+  .wa-track { transition: background-color .18s ease; }
+}
