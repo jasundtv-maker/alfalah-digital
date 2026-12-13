@@ -7,6 +7,11 @@ import {CalendarAdmin} from './calendar-admin'
 import {CashForm} from './cash-form'
 import {WhatsAppAdmin} from './whatsapp-admin'
 import {AdminCashReport} from './admin-cash-report'
+import mosque from '../../assets/banking-mosque.svg'
+import book from '../../assets/banking-book.svg'
+import lantern from '../../assets/banking-lantern.svg'
+import {rupiah} from './jamaah'
+import type {CSSProperties} from 'react'
 import {Icon} from './icons'
 import {AdminPassword} from './admin-password'
 import type {TelegramAction} from './telegram-admin'
@@ -103,6 +108,9 @@ type Entry = {
 }
 
 export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { today: string; balances: number[] | null; onRecorded: () => void; onContentSaved: () => void }) {
+  const [selectedCash,setSelectedCash]=useState<string|null>(null)
+  const [cashTab,setCashTab]=useState<'details'|'add'>('details')
+  const [cashVersion,setCashVersion]=useState(0)
   const [token, setToken] = useState('')
   const [section, setSection] = useState<ContentSection|'kas'|'telegram'|'password'|'laporan'|'whatsapp'|'kotak'|'calendar'>('kas')
   const telegramRequest = useCallback((action:TelegramAction) =>
@@ -241,6 +249,7 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
       setPending(null)
       setStatus('Transaksi tersimpan di Supabase.')
       onRecorded()
+      setCashVersion(value=>value+1)
       setStatus('Transaksi tersimpan di Supabase. '+await telegramStatus(entry.entry_id,token))
     } catch (error) {
       if (error instanceof RequestError && [401, 403].includes(error.status)) {
@@ -268,7 +277,7 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
             ['dkm',contentNames.dkm,'pengurus'],['pengumuman',contentNames.pengumuman,'pengumuman'],
             ['pengajian',contentNames.pengajian,'kalender'],['calendar','Kalender DKM','jadwal'],['whatsapp','WhatsApp','pesan'],['telegram','Telegram','bagikan'],['password','Ganti kata sandi','kunci'],
           ] as const).map(([key,label,icon])=><button type="button" key={key} disabled={busy || pending !== null}
-            aria-pressed={section===key} onClick={()=>setSection(key)}><Icon name={icon}/>{label}</button>)}
+            aria-pressed={section===key} onClick={()=>{setSection(key);setSelectedCash(null);setCashTab('details')}}><Icon name={icon}/>{label}</button>)}
         </nav>
         <button className="admin-signout" type="button" disabled={busy} onClick={()=>void signOut()}>Keluar</button>
       </header>
@@ -278,8 +287,25 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
       {section==='password' && <AdminPassword change={changePassword}/>}
       {section==='laporan' && <AdminCashReport today={today} request={contentRequest}/>}
       {section!=='calendar' && section!=='kotak' && section!=='whatsapp' && section!=='laporan' && section!=='kas' && section!=='telegram' && section!=='password' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
-      {section!=='kas'&&section!=='kotak'?null:!ready ? <p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p> :
-        <CashForm key={section} donation={section==='kotak'} today={today} balances={balances} busy={busy} pending={pending} onSubmit={record}/>}
+      {section==='kas' && <>
+        <div className="money-grid admin-money-grid">{[
+          {id:'masjid',name:'Kas Masjid',theme:'mosque',art:mosque},
+          {id:'madrasah',name:'Kas Madrasah',theme:'book',art:book},
+          {id:'rajaban',name:'Iuran PHBI',theme:'lantern',art:lantern},
+        ].map((item,i)=><button type="button" key={item.id} className={'kartu-saldo kartu-'+item.theme} style={{'--ornamen-kartu':'url("'+item.art+'")'} as CSSProperties} aria-expanded={selectedCash===item.id} disabled={busy||pending!==null} onClick={()=>{setSelectedCash(selectedCash===item.id?null:item.id);setCashTab('details')}}>
+          <div className="dekorasi-bank"><span className="chip-kartu"/><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 9q3 3 0 6m4-8q5 5 0 10m4-12q7 7 0 14m4-16q9 9 0 18"/></svg></div>
+          <p>{item.name}</p><strong>{balances?.[i]==null?'Rp —':rupiah.format(balances[i])}</strong><small>{balances?.[i]==null?'Saldo belum dapat dimuat':'Saldo Supabase'}</small>
+        </button>)}</div>
+        {selectedCash && <section className="panel admin-cash-panel">
+          <nav className="dashboard-tabs" aria-label="Pengelolaan kas">
+            <button type="button" aria-pressed={cashTab==='details'} className={cashTab==='details'?'active':''} disabled={busy||pending!==null} onClick={()=>setCashTab('details')}>Rincian Transaksi</button>
+            <button type="button" aria-pressed={cashTab==='add'} className={cashTab==='add'?'active':''} disabled={busy||pending!==null} onClick={()=>setCashTab('add')}>+ Tambah Kas</button>
+            <button type="button" disabled={busy||pending!==null} onClick={()=>setSelectedCash(null)}>Tutup</button>
+          </nav>
+          {cashTab==='details'?<AdminCashReport key={selectedCash+cashVersion} fixedAccount={selectedCash} today={today} request={contentRequest}/>:ready?<CashForm key={selectedCash} fixedAccount={selectedCash} donation={false} today={today} balances={balances} busy={busy} pending={pending} onSubmit={record}/>:<p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p>}
+        </section>}
+      </>}
+      {section==='kotak' && (ready?<CashForm key="kotak" donation={true} today={today} balances={balances} busy={busy} pending={pending} onSubmit={record}/>:<p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p>)}
     </> : <form className="admin-login" onSubmit={login}>
       <p><label>Username <input name="username" value="admin" readOnly autoComplete="username"/></label></p>
       <p><label>Kata sandi <input name="password" type="password" required autoComplete="current-password"/></label></p>
