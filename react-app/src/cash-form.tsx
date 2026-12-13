@@ -10,6 +10,7 @@ const cashAccounts = [
 ] as const
 
 type Props = {
+  fixedAccount?:string
   donation:boolean
   today:string
   balances:number[]|null
@@ -18,7 +19,7 @@ type Props = {
   onSubmit:(event:FormEvent<HTMLFormElement>)=>void
 }
 
-export function CashForm({donation,today,balances,busy,pending,onSubmit}:Props) {
+export function CashForm({fixedAccount,donation,today,balances,busy,pending,onSubmit}:Props) {
   const [account,setAccount]=useState<string>('masjid')
   const [kind,setKind]=useState('income')
   const [amount,setAmount]=useState('')
@@ -32,7 +33,7 @@ export function CashForm({donation,today,balances,busy,pending,onSubmit}:Props) 
   const categories=donation?['Kotak Amal','Kotak Amal Senenan']:kind==='income'
     ? ['Infaq Jumat','Kotak Amal','Kotak Amal Senenan','Donatur','Iuran PHBI','Lainnya']
     : ['Perlengkapan','Pembangunan','Listrik','Kebersihan','Lainnya']
-  const selected=pending?.cash_account??account
+  const selected=pending?.cash_account??fixedAccount??account
   const direction=pending?(pending.cash_income?'income':'expense'):kind
   const nominal=pending?(pending.cash_income||pending.cash_expense):Number(amount)
   const selectedAccount=cashAccounts.find(item=>item.id===selected)??cashAccounts[0]
@@ -41,7 +42,7 @@ export function CashForm({donation,today,balances,busy,pending,onSubmit}:Props) 
 
   return <form className="cash-entry" onSubmit={onSubmit} onReset={()=>{setAmount('');setDescription(donation?'Kotak amal masjid':'');setDate(baseDate);setOperator('')}}>
     <div className="cash-entry-main">
-      <fieldset className="cash-choice" disabled={locked}>
+      {fixedAccount ? <input type="hidden" name="account" value={selected}/> : <fieldset className="cash-choice" disabled={locked}>
         <legend>Pilih kas</legend>
         <div className="cash-account-grid">{cashAccounts.map((item,index)=><label key={item.id} className={'cash-option cash-option-'+item.theme}>
           <input type="radio" name="account" value={item.id} checked={selected===item.id} onChange={()=>setAccount(item.id)}/>
@@ -51,7 +52,7 @@ export function CashForm({donation,today,balances,busy,pending,onSubmit}:Props) 
             <small>{balances?.[index]==null?'Saldo belum tersedia':rupiah.format(balances[index])}</small>
           </span>
         </label>)}</div>
-      </fieldset>
+      </fieldset>}
 
       <fieldset className="cash-fields" disabled={locked}>
         <legend>Detail transaksi</legend>
