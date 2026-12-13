@@ -17,6 +17,7 @@ import { CashDetails } from './cash-details'
 import type {Calendar} from './calendar-admin'
 import { accounts, Agenda, Dkm, rupiah, Share } from './jamaah'
 import type {StudySetting} from './jamaah'
+import {HijriDateLabel} from './hijri-date'
 const vars=document.documentElement.style
 for(const [key,value] of Object.entries({'foto-masjid':banner,'gelombang-alfalah':wave,'masjid-grafis':mosque,'lentera-alfalah':lantern,'motif-alfalah':'data:image/svg+xml,'+encodeURIComponent(motif),'siluet-alfalah':'data:image/svg+xml,'+encodeURIComponent(silhouette)}))vars.setProperty('--'+key,'url("'+value+'")')
 const prayerIcons:Record<string,string>={Imsak:'imsak',Subuh:'fajar',Terbit:'terbit',Dhuha:'dhuha',Istiwa:'istiwa',Dzuhur:'matahari',Ashar:'ashar',Maghrib:'senja',Isya:'bulan'}
@@ -136,7 +137,7 @@ function App(){
   <button type="button" onClick={()=>availableUpdate.postMessage({type:'ACTIVATE_UPDATE'})}>Perbarui sekarang</button>
  </div>}
  {!online && <div className="preview-note">Offline · Jadwal estimasi lokal</div>}
- {page==='Dashboard'?<><section className="banner-masjid"><MovingTitle heading>Selamat Datang di Masjid Jami Al-Falah</MovingTitle><p>Assalamu'alaikum Warahmatullahi Wabarakatuh.</p><div className="banner-meta"><p className="banner-tanggal"><Icon name="kalender"/>Cianjur · {dateLabel}</p><p className="rekening-donasi"><Icon name="kas"/><span>Rekening Donasi BSI <strong>7380500447</strong> a.n. Masjid Jami Al-Falah</span></p></div></section>
+ {page==='Dashboard'?<><section className="banner-masjid"><MovingTitle heading>Selamat Datang di Masjid Jami Al-Falah</MovingTitle><p>Assalamu'alaikum Warahmatullahi Wabarakatuh.</p><div className="banner-meta"><p className="banner-tanggal"><Icon name="kalender"/><span>Cianjur · {dateLabel}<HijriDateLabel date={date} online={online}/></span></p><p className="rekening-donasi"><Icon name="kas"/><span>Rekening Donasi BSI <strong>7380500447</strong> a.n. Masjid Jami Al-Falah</span></p></div></section>
  <Realtime view="clock" date={date} onDay={setDate}/><div className="money-grid">{accounts.map((name,i)=><MoneyCard key={name} name={name} theme={['mosque','book','lantern'][i]} art={[mosque,book,lantern][i]} balance={balances?.[i]}/>)}</div>
  <nav className="dashboard-tabs" aria-label="Bagian dashboard">{tabs.map(([name,icon])=><button key={name} className={tab===name?'active':''} onClick={()=>setTab(name)}><Icon name={icon}/>{name}</button>)}</nav>
  {tab==='Hari Ini'?<div className="dashboard-grid"><div><Realtime view="prayer" date={date} onDay={setDate} corrections={calendar?.corrections}/></div><div className="dashboard-side">
