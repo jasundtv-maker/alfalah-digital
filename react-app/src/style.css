@@ -429,3 +429,29 @@
 
 /* Explicit native report input styling, including older report layout. */
 .cash-details form label{display:flex;flex-direction:column;align-items:stretch;gap:.4rem;min-width:0}.cash-details form input:is([type=month],[type=search],[type=date],[type=number]),.cash-details form select{appearance:none;box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:.65rem .8rem;border:1px solid #48647d;border-radius:10px;background:#0b1c2b;color:#e7edf5;font:inherit;color-scheme:dark}.cash-details form input::placeholder{color:#8da3b8}.cash-details form input::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.85}.cash-details form input:focus,.cash-details form select:focus{outline:2px solid #d9c38e;outline-offset:1px}.cash-details form select{appearance:auto}
+
+/* Shared native form theme across public and admin React screens. */
+:root{color-scheme:dark}
+body input:not([type=checkbox],[type=radio],[type=hidden],[type=range],[type=button],[type=submit],[type=reset],[type=image],[type=color]),body select,body textarea{background-color:#0b1c2b;color:#e7edf5;border:1px solid #405d76;border-radius:10px;font:inherit;box-sizing:border-box;min-height:42px;padding:.55rem .75rem;max-width:100%;color-scheme:dark}
+body input::placeholder,body textarea::placeholder{color:#8fa6bc;opacity:1}
+body select option{background:#102538;color:#e7edf5}
+body :is(input,select,textarea):focus-visible{outline:2px solid #d9c38e;outline-offset:2px}
+body input:is([type=checkbox],[type=radio],[type=range]){accent-color:#e4c789}
+body input:-webkit-autofill,body input:-webkit-autofill:hover,body input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #0b1c2b inset;-webkit-text-fill-color:#e7edf5;caret-color:#e7edf5}
+body :is(input,select,textarea):disabled{opacity:.65;cursor:not-allowed}
+body .cash-rupiah-input input{background:transparent;border:0}
+.calendar-lux{display:grid;gap:1rem;min-width:0}
+.calendar-lux fieldset{min-width:0;border:1px solid #405d76;border-radius:14px;padding:1rem;background:linear-gradient(145deg,#142c40,#0d1e2e)}
+.calendar-lux fieldset legend{color:#e9ce94;font-weight:600;padding:0 .5rem}
+.calendar-lux .calendar-prayers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem}
+.calendar-prayers>p{grid-column:1/-1;margin:0;color:#a8b9cc}
+.calendar-lux label{display:grid;gap:.35rem;min-width:0;font-size:.8rem;color:#c6d5e4}
+.calendar-lux label :is(input,select,textarea){width:100%;min-width:0}
+.calendar-lux .calendar-exceptions{display:grid;grid-template-columns:1fr;gap:.8rem}
+.calendar-exceptions details{min-width:0;padding:.85rem;border:1px solid #37516a;border-radius:12px;background:#102538}
+.calendar-exceptions details[open]>label{margin-top:.65rem}
+.calendar-exceptions summary{cursor:pointer;color:#e9ce94;font-weight:600}
+.calendar-exceptions details>button{margin-top:.8rem}
+.calendar-lux .calendar-add{justify-self:start;min-height:44px;padding:.6rem 1rem;border:1px dashed #b69b64;color:#e9ce94}
+.calendar-lux .calendar-save{justify-self:start}
+@media(max-width:600px){.calendar-lux .calendar-prayers{grid-template-columns:repeat(2,minmax(0,1fr))}.calendar-lux fieldset{padding:.65rem}.calendar-lux .calendar-save{width:100%}}
