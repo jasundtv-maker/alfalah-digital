@@ -109,10 +109,10 @@ type Entry = {
 
 export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { today: string; balances: number[] | null; onRecorded: () => void; onContentSaved: () => void }) {
   const [selectedCash,setSelectedCash]=useState<string|null>(null)
-  const [cashTab,setCashTab]=useState<'details'|'add'>('details')
+  const [cashTab,setCashTab]=useState<'details'|'add'|'report'>('details')
   const [cashVersion,setCashVersion]=useState(0)
   const [token, setToken] = useState('')
-  const [section, setSection] = useState<ContentSection|'kas'|'telegram'|'password'|'laporan'|'whatsapp'|'calendar'>('kas')
+  const [section, setSection] = useState<ContentSection|'kas'|'telegram'|'password'|'whatsapp'|'calendar'>('kas')
   const telegramRequest = useCallback((action:TelegramAction) =>
     request<{state:string;destination?:string;sent?:number;attempted?:number}>('/functions/v1/cash-telegram',{action},token),[token])
   const contentRequest = useCallback(<T,>(name:string,args:object) => rpc<T>(name,args,token),[token])
@@ -273,7 +273,7 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
       <header className="admin-workspace-bar">
         <nav className="admin-sections" aria-label="Menu Admin">
           {([
-            ['kas','Kas','kas'],['laporan','Laporan Kas','grafik'],['jamaah',contentNames.jamaah,'grup'],
+            ['kas','Kas','kas'],['jamaah',contentNames.jamaah,'grup'],
             ['dkm',contentNames.dkm,'pengurus'],['pengumuman',contentNames.pengumuman,'pengumuman'],
             ['pengajian',contentNames.pengajian,'kalender'],['calendar','Kalender DKM','jadwal'],['whatsapp','WhatsApp','pesan'],['telegram','Telegram','bagikan'],['password','Ganti kata sandi','kunci'],
           ] as const).map(([key,label,icon])=><button type="button" key={key} disabled={busy || pending !== null}
@@ -285,9 +285,9 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
       {section==='whatsapp' && <WhatsAppAdmin request={contentRequest}/>}
       {section==='telegram' && <TelegramAdmin request={contentRequest} run={telegramRequest}/>}
       {section==='password' && <AdminPassword change={changePassword}/>}
-      {section==='laporan' && <AdminCashReport today={today} request={contentRequest}/>}
-      {section!=='calendar' && section!=='whatsapp' && section!=='laporan' && section!=='kas' && section!=='telegram' && section!=='password' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
+      {section!=='calendar' && section!=='whatsapp' && section!=='kas' && section!=='telegram' && section!=='password' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
       {section==='kas' && <>
+        <header className="cash-lux-header"><div><small>AL-FALAH DIGITAL · KEUANGAN</small><h2>Pengelolaan Kas</h2><p>Pilih rekening kas atau lihat laporan keuangan terpadu.</p></div><button type="button" className="cash-gold-button" disabled={busy||pending!==null} onClick={()=>{setSelectedCash(null);setCashTab(cashTab==='report'?'details':'report')}}><Icon name="grafik"/> Laporan Semua Kas</button></header>
         <div className="money-grid admin-money-grid">{[
           {id:'masjid',name:'Kas Masjid',theme:'mosque',art:mosque},
           {id:'madrasah',name:'Kas Madrasah',theme:'book',art:book},
@@ -296,6 +296,7 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
           <div className="dekorasi-bank"><span className="chip-kartu"/><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 9q3 3 0 6m4-8q5 5 0 10m4-12q7 7 0 14m4-16q9 9 0 18"/></svg></div>
           <p>{item.name}</p><strong>{balances?.[i]==null?'Rp —':rupiah.format(balances[i])}</strong><small>{balances?.[i]==null?'Saldo belum dapat dimuat':'Saldo Supabase'}</small>
         </button>)}</div>
+        {cashTab==='report' && <section className="panel admin-cash-panel"><AdminCashReport today={today} request={contentRequest}/><button type="button" onClick={()=>setCashTab('details')}>Tutup laporan</button></section>}
         {selectedCash && <section className="panel admin-cash-panel">
           <nav className="dashboard-tabs" aria-label="Pengelolaan kas">
             <button type="button" aria-pressed={cashTab==='details'} className={cashTab==='details'?'active':''} disabled={busy||pending!==null} onClick={()=>setCashTab('details')}>Rincian Transaksi</button>
