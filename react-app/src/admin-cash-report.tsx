@@ -66,9 +66,9 @@ export function AdminCashReport({today, request, fixedAccount}: {today:string; r
     'Selisih periode: '+rupiah.format(report.income-report.expense),
   ].join('\n') : null
 
-  return <section className="cash-details">
-    <h3>{fixedAccount?'Rincian transaksi':'Laporan Kas'}</h3>
-    <form className="cash-totals" onSubmit={event => {event.preventDefault();apply()}}>
+  return <section className="cash-details cash-lux-report">
+    <header className="cash-report-heading"><small>FINANCIAL OVERVIEW</small><h3>{fixedAccount?'Rincian transaksi':'Laporan Kas'}</h3><p>Rekap dan telusuri transaksi berdasarkan periode.</p></header>
+    <form className="cash-report-filters" onSubmit={event => {event.preventDefault();apply()}}>
       {!fixedAccount && <label>Pilih kas<select value={account} onChange={event=>setAccount(event.target.value)}>
         <option value="all">Semua kas</option>
         {Object.entries(labels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
@@ -84,7 +84,7 @@ export function AdminCashReport({today, request, fixedAccount}: {today:string; r
       </label>}
       {period==='custom' && <label>Tanggal akhir<input required type="date" min={date} value={until} onChange={e=>setUntil(e.target.value)}/></label>}
       <label>Cari transaksi<input type="search" maxLength={100} value={search} onChange={e=>setSearch(e.target.value)}/></label>
-      <button type="submit">Tampilkan laporan</button>
+      <button className="cash-gold-button" type="submit">Tampilkan laporan</button>
     </form>
     {error && <p role="status">{error}</p>}
     {filters && !error && !report && <p role="status">Memuat laporan…</p>}
