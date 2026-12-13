@@ -74,26 +74,33 @@ export function WhatsAppAdmin({request}: {request:ContentRequest}) {
     }
   }
 
-  return <section className="content-editor">
-    <h3>WhatsApp Jamaah</h3>
-    {status && <>
-      <p>Pengirim: {status.sender?'+'+status.sender:'Belum terhubung'}</p>
+  return <section className="content-editor wa-panel">
+    <div className="wa-header"><div><h3>WhatsApp Jamaah</h3>
+      {status && <p>{status.sender?'+'+status.sender:'Belum terhubung'} · {status.verified?'Terverifikasi':'Belum terverifikasi'}{!status.approved && ' · Menunggu izin pemilik'}</p>}
+    </div>
+    {status &&
       <button type="button" className="wa-switch" role="switch" aria-label="WA otomatis" aria-checked={status.enabled} disabled={busy||(!status.enabled&&(!status.approved||!status.verified))} onClick={()=>void toggle()}>
         <span>WA otomatis</span>
         <strong>{status.enabled ? 'Aktif' : 'Nonaktif'}</strong>
         <span className="wa-track" aria-hidden="true" />
-      </button>
-      <p>{status.verified?'Nomor pengirim terverifikasi':'Nomor pengirim belum terverifikasi'}{!status.approved && ' · Menunggu izin pemilik'}</p>
-      <p>Jeda pengiriman minimal 5 menit per nomor. Pengiriman memerlukan perangkat WhatsApp dan penjadwal yang terhubung.</p>
+      </button>}
+    </div>
+    {status && <>
       <dl className="cash-totals">{statuses.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{status.counts[key]??0}</dd></div>)}</dl>
-      <form className="editor-form" onSubmit={event=>{event.preventDefault();void enqueue()}}>
-        <fieldset disabled={busy||campaign!==null}><legend>Pilih jamaah penerima</legend>
-          {review?.recipients.map(({name,phone})=><label key={phone}>
-            <input type="checkbox" checked={selected.includes(phone)} onChange={event=>setSelected(previous=>
-              event.target.checked?[...previous,phone]:previous.filter(number=>number!==phone))}/>
-            {name} · ••••{phone.slice(-4)}
-          </label>)}
+      <form className="editor-form wa-compose" onSubmit={event=>{event.preventDefault();void enqueue()}}>
+        <fieldset disabled={busy||campaign!==null}>
+          <legend>Penerima · {selected.length} dipilih</legend>
+          <div className="wa-people">
+            {review?.recipients.map(({name,phone})=><label key={phone}>
+              <input type="checkbox" checked={selected.includes(phone)} onChange={event=>{
+                const checked = event.currentTarget.checked
+                setSelected(previous=>checked ? [...previous,phone] : previous.filter(number=>number!==phone))
+              }}/>
+              <span>{name}</span><small>••{phone.slice(-4)}</small>
+            </label>)}
+          </div>
         </fieldset>
+        <div className="wa-message">
         <label>Template pesan<select value="" disabled={busy||campaign!==null} onChange={event=>{
           const key=event.target.value as keyof typeof templates
           if(key)setMessage(templates[key])
@@ -101,7 +108,12 @@ export function WhatsAppAdmin({request}: {request:ContentRequest}) {
           <option value="">Pilih template</option><option value="pemberitahuan">Pemberitahuan DKM</option><option value="pengajian">Undangan pengajian</option>
         </select></label>
         <label>Isi pemberitahuan<textarea required maxLength={2000} rows={4} value={message} disabled={busy||campaign!==null} onChange={event=>setMessage(event.target.value)}/></label>
-        <button type="submit" disabled={busy||!selected.length}>{campaign?'Periksa atau coba antrean yang sama':'Antrekan broadcast'}</button>
+        <p>{status.enabled ? 'Jeda minimal 5 menit per nomor.' : 'Pesan menunggu hingga WA otomatis aktif.'}</p>
+        <button className="wa-send" type="submit" disabled={busy||!selected.length||!message.trim()}>
+          {campaign ? 'Periksa antrean yang sama' : status.enabled ? 'Kirim WhatsApp' : 'Masukkan ke antrean'}
+          {selected.length > 0 && ' · '+selected.length+' penerima'}
+        </button>
+        </div>
       </form>
       <details><summary>Riwayat broadcast</summary>
         {review?.history.length ? <ul className="cash-history">{review.history.map(item=><li key={item.campaign}>
