@@ -36,15 +36,16 @@ export function CalendarAdmin({request,onSaved,today}: {request:ContentRequest;o
     setCalendar(previous=>previous && {...previous,exceptions:previous.exceptions.map((row,i)=>i===index?{...row,...change}:row)})
   }
   if(!calendar) return <p role="status">{status||'Memuat pengaturan kalender…'}</p>
-  return <form className="content-editor editor-form" onSubmit={event=>{event.preventDefault();void save()}}>
-    <fieldset disabled={busy}><legend>Koreksi waktu salat (menit)</legend>
+  return <form className="content-editor editor-form calendar-lux" onSubmit={event=>{event.preventDefault();void save()}}>
+    <header className="cash-report-heading"><small>AL-FALAH DIGITAL · AGENDA</small><h3>Kalender DKM</h3><p>Atur koreksi waktu salat dan perubahan agenda pengajian.</p></header>
+    <fieldset className="calendar-prayers" disabled={busy}><legend>Koreksi waktu salat (menit)</legend>
       <p>Koreksi DKM diterapkan pada jadwal resmi SIHAT Cianjur. Waktu Istiwa tetap dihitung dari posisi matahari.</p>
       {prayerNames.map(name=><label key={name}>{name}
         <input type="number" min={-15} max={15} step={1} value={calendar.corrections[name]??0}
           onChange={event=>setCalendar({...calendar,corrections:{...calendar.corrections,[name]:Number(event.target.value)}})}/>
       </label>)}
     </fieldset>
-    <fieldset disabled={busy}><legend>Pengecualian agenda</legend>
+    <fieldset className="calendar-exceptions" disabled={busy}><legend>Pengecualian agenda</legend>
       {calendar.exceptions.map((row,index)=><details key={index} open={row.date>=today||undefined}>
         <summary>{row.date} · {row.title||'Jadwal khusus'}</summary>
         <label>Tanggal kegiatan<input required type="date" value={row.date} onChange={e=>edit(index,{date:e.target.value})}/></label>
@@ -64,9 +65,9 @@ export function CalendarAdmin({request,onSaved,today}: {request:ContentRequest;o
         <label>Catatan publik<input maxLength={250} value={row.notes} onChange={e=>edit(index,{notes:e.target.value})}/></label>
         <button type="button" onClick={()=>setCalendar({...calendar,exceptions:calendar.exceptions.filter((_,i)=>i!==index)})}>Hapus dari draf</button>
       </details>)}
-      <button type="button" disabled={calendar.exceptions.length>=100} onClick={()=>setCalendar({...calendar,exceptions:[...calendar.exceptions,{date:today,title:studyNames[0],mode:'cancel',start:'',end:'',speaker:'',place:'',notes:''}]})}>Tambah pengecualian</button>
+      <button className="calendar-add" type="button" disabled={calendar.exceptions.length>=100} onClick={()=>setCalendar({...calendar,exceptions:[...calendar.exceptions,{date:today,title:studyNames[0],mode:'cancel',start:'',end:'',speaker:'',place:'',notes:''}]})}>+ Tambah pengecualian</button>
     </fieldset>
-    <button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan kalender'}</button>
+    <button className="cash-gold-button calendar-save" type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan kalender'}</button>
     {status && <p role="status">{status}</p>}
   </form>
 }
