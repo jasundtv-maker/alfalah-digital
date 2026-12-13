@@ -112,7 +112,7 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
   const [cashTab,setCashTab]=useState<'details'|'add'>('details')
   const [cashVersion,setCashVersion]=useState(0)
   const [token, setToken] = useState('')
-  const [section, setSection] = useState<ContentSection|'kas'|'telegram'|'password'|'laporan'|'whatsapp'|'kotak'|'calendar'>('kas')
+  const [section, setSection] = useState<ContentSection|'kas'|'telegram'|'password'|'laporan'|'whatsapp'|'calendar'>('kas')
   const telegramRequest = useCallback((action:TelegramAction) =>
     request<{state:string;destination?:string;sent?:number;attempted?:number}>('/functions/v1/cash-telegram',{action},token),[token])
   const contentRequest = useCallback(<T,>(name:string,args:object) => rpc<T>(name,args,token),[token])
@@ -273,7 +273,7 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
       <header className="admin-workspace-bar">
         <nav className="admin-sections" aria-label="Menu Admin">
           {([
-            ['kas','Kas','kas'],['kotak','Kotak Amal','kotak'],['laporan','Laporan Kas','grafik'],['jamaah',contentNames.jamaah,'grup'],
+            ['kas','Kas','kas'],['laporan','Laporan Kas','grafik'],['jamaah',contentNames.jamaah,'grup'],
             ['dkm',contentNames.dkm,'pengurus'],['pengumuman',contentNames.pengumuman,'pengumuman'],
             ['pengajian',contentNames.pengajian,'kalender'],['calendar','Kalender DKM','jadwal'],['whatsapp','WhatsApp','pesan'],['telegram','Telegram','bagikan'],['password','Ganti kata sandi','kunci'],
           ] as const).map(([key,label,icon])=><button type="button" key={key} disabled={busy || pending !== null}
@@ -286,7 +286,7 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
       {section==='telegram' && <TelegramAdmin request={contentRequest} run={telegramRequest}/>}
       {section==='password' && <AdminPassword change={changePassword}/>}
       {section==='laporan' && <AdminCashReport today={today} request={contentRequest}/>}
-      {section!=='calendar' && section!=='kotak' && section!=='whatsapp' && section!=='laporan' && section!=='kas' && section!=='telegram' && section!=='password' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
+      {section!=='calendar' && section!=='whatsapp' && section!=='laporan' && section!=='kas' && section!=='telegram' && section!=='password' && <ContentEditor key={section} section={section} request={contentRequest} onSaved={onContentSaved}/>}
       {section==='kas' && <>
         <div className="money-grid admin-money-grid">{[
           {id:'masjid',name:'Kas Masjid',theme:'mosque',art:mosque},
@@ -305,7 +305,6 @@ export function CashAdmin({ today, balances, onRecorded, onContentSaved }: { tod
           {cashTab==='details'?<AdminCashReport key={selectedCash+cashVersion} fixedAccount={selectedCash} today={today} request={contentRequest}/>:ready?<CashForm key={selectedCash} fixedAccount={selectedCash} donation={false} today={today} balances={balances} busy={busy} pending={pending} onSubmit={record}/>:<p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p>}
         </section>}
       </>}
-      {section==='kotak' && (ready?<CashForm key="kotak" donation={true} today={today} balances={balances} busy={busy} pending={pending} onSubmit={record}/>:<p>Input kas dibuka setelah saldo awal selesai dicocokkan.</p>)}
     </> : <form className="admin-login" onSubmit={login}>
       <p><label>Username <input name="username" value="admin" readOnly autoComplete="username"/></label></p>
       <p><label>Kata sandi <input name="password" type="password" required autoComplete="current-password"/></label></p>
